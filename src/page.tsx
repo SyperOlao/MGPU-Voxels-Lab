@@ -138,8 +138,11 @@ export default function App(){
  {page===11&&<><Stream/><Tour start={5} compact go={go}/></>}
  {page===12&&<Compute go={go}/>}
  {page===13&&<><Profile/><Tour start={7} compact go={go}/></>}
- {(page===5||page===6)&&<><div className="tabs volumeTabs"><button className={labTab===0?'on':''} onClick={()=>pickLab(0)}><CubeIcon size={16}/>3D-модель</button><button className={labTab===1?'on':''} onClick={()=>pickLab(1)}><Layers size={16}/>Срез 2D</button><button onClick={()=>chooseStage((page===5?'step-1':'step-2')+'/code')}><Code2 size={16}/>Пошаговый разбор 2D</button></div>
- {labTab===0?<VolumeView key={page} world={page===6} seed={seed}/>:<Lab key={page} page={page} seed={seed} setSeed={setSeed}/>}</>}
+ {page===5&&<><VolumeView key={page} seed={seed}/>
+ <div className="tabs volumeTabs"><button className={labTab===1?'on':''} aria-expanded={labTab===1} onClick={()=>pickLab(labTab?0:1)}><Layers size={16}/>Срез 2D</button><button onClick={()=>chooseStage('step-1/code')}><Code2 size={16}/>Пошаговый разбор 2D</button></div>
+ {labTab===1&&<Lab page={page} seed={seed} setSeed={setSeed}/>}</>}
+ {page===6&&<><div className="tabs volumeTabs"><button className={labTab===0?'on':''} onClick={()=>pickLab(0)}><CubeIcon size={16}/>3D-модель</button><button className={labTab===1?'on':''} onClick={()=>pickLab(1)}><Layers size={16}/>Срез 2D</button><button onClick={()=>chooseStage('step-2/code')}><Code2 size={16}/>Пошаговый разбор 2D</button></div>
+ {labTab===0?<VolumeView key={page} world seed={seed}/>:<Lab key={page} page={page} seed={seed} setSeed={setSeed}/>}</>}
  {page>=7&&page<=9&&<Lab key={page} page={page} seed={seed} setSeed={setSeed}/>}
  {page>=5&&<><div className="split"><h2>Заметки</h2><a className="textlink" target="_blank" rel="noreferrer" href={link('MGPU-Voxels/'+(page>=10?'':page===9?'src/Rendering/':'src/Voxels/')+lessons[page-5][1])}>{short(lessons[page-5][1])}<ExternalLink size={15}/></a></div>{cards(notes.filter(n=>+n.tag===page).reverse())}</>}
  </main></div>

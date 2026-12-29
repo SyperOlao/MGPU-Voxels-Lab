@@ -11,6 +11,18 @@ export function lookup(cells:Uint8Array,x:number,y:number,z:number){
 }
 export function generateCells(pattern:number,world:boolean,seed:number){
  const cells=new Uint8Array(32*16*32)
+ if(!world&&pattern===5){
+  for(let z=0;z<3;z++)for(let x=0;x<(z===2?1:3);x++)cells[pack(x,0,z)]=1
+  return cells
+ }
+ if(!world&&pattern===6){
+  for(let x=0;x<5;x++)for(let z=0;z<2;z++){
+   cells[pack(x,2,z)]=1
+   if(x===0||x===4)for(let y=0;y<2;y++)cells[pack(x,y,z)]=3
+   if(x===2)cells[pack(x,0,z)]=2
+  }
+  return cells
+ }
  const n=world?32:16
  for(let x=0;x<n;x++)for(let z=0;z<n;z++){
   let h=height(x-16,z-16,seed)
@@ -41,13 +53,19 @@ export function affected(p:Point,before:number,after:number){
 }
 export function buildVolume(cells:Uint8Array,world:boolean){
  const quads:Quad[]=[],faces:Face[]=[],chunks=world?4:1
+ const extent:Point=[1,1,1]
  const counts=range(chunks).map(()=>({solid:0,types:new Set<number>(),faces:0,quads:0}))
  const row=new Uint16Array(16),covered=new Uint16Array(16),original=new Uint16Array(16)
  for(let chunk=0;chunk<chunks;chunk++){
   const origin=[chunk%2*16,0,(chunk>>1)*16],cnt=counts[chunk]
   for(let x=0;x<16;x++)for(let y=0;y<16;y++)for(let z=0;z<16;z++){
    const m=cells[pack(origin[0]+x,y,origin[2]+z)]
-   if(m)cnt.solid++
+   if(m){
+    cnt.solid++
+    extent[0]=Math.max(extent[0],origin[0]+x+1)
+    extent[1]=Math.max(extent[1],y+1)
+    extent[2]=Math.max(extent[2],origin[2]+z+1)
+   }
    cnt.types.add(m)
   }
   for(const axis of [0,1,2]){
@@ -90,7 +108,7 @@ export function buildVolume(cells:Uint8Array,world:boolean){
    }
   }
  }
- return {quads,faces,counts,solid:counts.reduce((s,c)=>s+c.solid,0),culling:counts.reduce((s,c)=>s+c.faces,0)}
+ return {quads,faces,counts,extent,solid:counts.reduce((s,c)=>s+c.solid,0),culling:counts.reduce((s,c)=>s+c.faces,0)}
 }
 export type Volume=ReturnType<typeof buildVolume>
 export function maskString(n:number){return (n&65535).toString(2).padStart(16,'0')}
@@ -100,6 +118,10 @@ export function tint(color:string,factor:number){
  return 'rgb('+[16,8,0].map(n=>Math.round(Math.min(255,((rgb>>n)&255)*factor))).join(',')+')'
 }
 export type Camera={a:number,b:number,z:number}
+export type SliceDrawing={
+ bounds:Point
+ draw:(ctx:CanvasRenderingContext2D,project:(p:Point)=>[number,number])=>void
+}
 export type ScreenFace={f:Face,x:number,y:number,ux:number,uy:number,vx:number,vy:number,depth:number}
 export function pick(list:ScreenFace[],px:number,py:number){
  for(let k=list.length-1;k>=0;k--){
@@ -107,13 +129,13 @@ export function pick(list:ScreenFace[],px:number,py:number){
   if(Math.abs(det)>.0001&&Math.abs((dx*vy-dy*vx)/det)<=1.0001&&Math.abs((ux*dy-uy*dx)/det)<=1.0001)return f
  }
 }
-export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,world:boolean,gap:number,mode:number,done:number,dirty:number[],focus:number,selected:Point|null,only:boolean){
+export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,world:boolean,gap:number,mode:number,done:number,dirty:number[],focus:number,selected:Point|null,only:boolean,cut?:SliceDrawing){
  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,Math.max(1.5,devicePixelRatio))
  if(!w||!h)return []
  if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
  const ctx=canvas.getContext('2d')!
  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h)
- const co=Math.cos(cam.a),si=Math.sin(cam.a),p=Math.cos(cam.b),up=Math.sin(cam.b),n=world?32+gap:16
+ const co=Math.cos(cam.a),si=Math.sin(cam.a),p=Math.cos(cam.b),up=Math.sin(cam.b),n=world?32+gap:Math.max(...model.extent)
  const X=[co,0,-si],Y=[si*up,-p,co*up],D=[si*p,up,co*p],offset=world?15.5:7.5
  const mult=(a:number[],b:number[])=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
  const active=model.quads[focus]
@@ -129,18 +151,29 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,wor
   minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)
   screen.push({f,x,y,depth,ux:X[u]*.5,uy:Y[u]*.5,vx:X[v]*.5,vy:Y[v]*.5})
  }
- if(!screen.length){ctx.textAlign='center';ctx.fillStyle='#455a78';ctx.font='15px Arial';ctx.fillText('Нет видимых граней',w/2,h/2);return []}
+ if(!screen.length&&!cut){ctx.textAlign='center';ctx.fillStyle='#455a78';ctx.font='15px Arial';ctx.fillText('Нет видимых граней',w/2,h/2);return []}
+ if(cut){
+  const [a,b,c]=cut.bounds
+  for(const x of [0,a])for(const y of [0,b])for(const z of [0,c]){
+   const point=[x-.5-offset,y-.5,z-.5-offset]
+   const sx=mult(X,point),sy=mult(Y,point)
+   minX=Math.min(minX,sx);maxX=Math.max(maxX,sx);minY=Math.min(minY,sy);maxY=Math.max(maxY,sy)
+  }
+ }
  if(world){
   for(const a of [-n/2,n/2])for(const b of [-n/2,n/2])for(const y of [-.5,15.5]){
    const wy=mult(Y,[a,y,b])
    minY=Math.min(minY,wy);maxY=Math.max(maxY,wy)
   }
  }
- const scale=Math.min((w-32)/(Math.max(maxX-minX,n*.9)+1.8),(h-55)/(Math.max(maxY-minY,n*.5)+1.8))*cam.z
- const cx=w/2-(minX+maxX)*scale/2,cy=h/2+5-(minY+maxY)*scale/2
- ctx.save();ctx.translate(w/2,h-30);ctx.scale(1,.17)
- const shade=ctx.createRadialGradient(0,0,0,0,0,scale*n*.76)
- shade.addColorStop(0,'#28487538');shade.addColorStop(1,'#28487500');ctx.fillStyle=shade;ctx.fillRect(-w,-h,2*w,2*h);ctx.restore()
+ const scale=(cut?Math.min((w-42)/(maxX-minX),(h-54)/(maxY-minY)):
+  Math.min((w-32)/(Math.max(maxX-minX,n*.9)+1.8),(h-55)/(Math.max(maxY-minY,n*.5)+1.8)))*cam.z
+ const cx=w/2-(minX+maxX)*scale/2,cy=h/2+(cut?-5:5)-(minY+maxY)*scale/2
+ if(!cut){
+  ctx.save();ctx.translate(w/2,h-30);ctx.scale(1,.17)
+  const shade=ctx.createRadialGradient(0,0,0,0,0,scale*n*.76)
+  shade.addColorStop(0,'#28487538');shade.addColorStop(1,'#28487500');ctx.fillStyle=shade;ctx.fillRect(-w,-h,2*w,2*h);ctx.restore()
+ }
  screen.sort((a,b)=>a.depth-b.depth)
  ctx.lineJoin='round'
  let mark:ScreenFace|undefined
@@ -156,7 +189,7 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,wor
   if(f.hidden)base='#91a5bd'
   if(!world&&mode===2)base=completed?['#63cba5','#74a9ff','#a08ceb','#51bdd9'][f.q%4]:'#b5c5da'
   if(hot)base='#ffbe42'
-  const color=tint(base,f.axis===1?(f.sign>0?1.06:.58):f.axis===0?.73:.89)
+  const color=cut?tint(['','#c6d6fb','#f1c79d','#acb9d1'][f.mat],f.axis===1?(f.sign>0?1:.73):f.axis===0?.79:.9):tint(base,f.axis===1?(f.sign>0?1.06:.58):f.axis===0?.73:.89)
   ctx.beginPath();ctx.moveTo(xx[0],yy[0]);for(let k=1;k<4;k++)ctx.lineTo(xx[k],yy[k]);ctx.closePath()
   ctx.fillStyle=ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fill()
   const edges=world?(mode===1?15:0):(completed||hot?f.edges:15)
@@ -168,6 +201,10 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,wor
   }
   if(selected&&selected.every((a,k)=>a===f.p[k]))mark=t
  }
+ if(cut)cut.draw(ctx,([x,y,z])=>{
+  const pt=[x-offset,y,z-offset]
+  return [cx+scale*mult(X,pt),cy+scale*mult(Y,pt)]
+ })
  if(world){
   for(const c of range(4)){
    const a=(c%2-.5)*(16+gap),b=((c>>1)-.5)*(16+gap)

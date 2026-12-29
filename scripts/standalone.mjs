@@ -7,6 +7,7 @@ const result = await build({
   outfile: 'bundle.js',
   write: false,
   bundle: true,
+  loader: {'.wasm': 'dataurl'},
   minify: true,
   legalComments: 'inline',
   jsx: 'automatic',

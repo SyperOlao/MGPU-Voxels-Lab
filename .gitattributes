@@ -2,3 +2,4 @@
 *.cmd text eol=crlf
 *.svg text
 *.zip binary
+*.wasm binary

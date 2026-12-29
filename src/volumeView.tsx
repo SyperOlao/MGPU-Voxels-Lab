@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import {Box,Boxes,RotateCcw,Plus,Minus,Pause,Play,Undo2,Scan,Layers,Maximize2,Minimize2,Grid3x3,ExternalLink} from 'lucide-react'
 import {Camera,Point,Face,ScreenFace,affected,axes,buildVolume,chunkLabel,chunkOf,generateCells,lookup,maskString,materials,pack,paintVolume,pick,uvAxes} from './volume'
 import {Code} from './codeblock'
+import {GreedyRunner} from './greedyRunner'
 import {repo,sha} from './content'
 
 export function SourceLink({file,lines,label}:{file:string,lines:string,label?:string}){
@@ -12,11 +13,13 @@ function ctrl(labels:string[],active:number,select:(i:number)=>void){
 }
 const direction=(axis:number,sign:number)=>({a:axis===0?sign*Math.PI/2+.24:axis===2?(sign>0?.25:Math.PI+.25):.57,b:axis===1?sign*1.14:.25})
 const initCam={a:.72,b:.55,z:1}
+const examples=['Ступени','Заполненный чанк','Шахматный слой 16 × 5 × 16','Три материала','Рельеф по seed','Площадка','Мост']
 type Change={point:Point,before:number,after:number}
 const fmt=(n:number)=>n.toLocaleString('ru-RU')
 export function VolumeView({world=false,seed=17}:{world?:boolean,seed?:number}){
  const [codeTab,setCodeTab]=useState(0)
- const [pattern,setPattern]=useState(0),[cam,setCam]=useState<Camera>(initCam),[mode,setMode]=useState(world?0:1),[gap,separate]=useState(world?3:0)
+ const [pattern,setPattern]=useState(world?0:5),[cam,setCam]=useState<Camera>(initCam),[mode,setMode]=useState(world?0:3),[gap,separate]=useState(world?3:0)
+ const [traceFace,setTraceFace]=useState<Face|null>(null)
  const [history,save]=useState<Change[]>([]),[tool,setTool]=useState(0),[mat,paint]=useState(3),[view,setView]=useState<Face|null>(null),[error,warn]=useState('')
  const [step,seek]=useState(0),[run,start]=useState(false),[only,isolate]=useState(false),[full,expand]=useState(false)
  const canvas=useRef<HTMLCanvasElement>(null),hits=useRef<ScreenFace[]>([]),drag=useRef<{x:number,y:number,cam:Camera,moved:boolean}|null>(null)
@@ -34,9 +37,11 @@ export function VolumeView({world=false,seed=17}:{world?:boolean,seed?:number}){
  const reset=()=>{start(false);setView(null);warn('');isolate(false);seek(0)}
  const align=(k:number)=>{const q=qList[k];if(q)setCam(old=>({...old,...direction(q.axis,q.sign)}))}
  const jump=(n:number)=>{const k=Math.max(0,Math.min(max,n));seek(k);start(false);if(k<max)align(k)}
- const setExample=(k:number)=>{setCodeTab(0);setPattern(k);setCam(initCam);save([]);reset();setTool(0);setMode(world?0:1)}
+ const setExample=(k:number)=>{setTraceFace(null);setCodeTab(0);setPattern(k);setCam(initCam);save([]);reset();setTool(0);if(!world&&mode===2)setMode(1)}
  const zoom=(d:number)=>setCam(c=>({...c,z:Math.max(.5,Math.min(3,c.z+d))}))
  const chooseMode=(k:number)=>{
+  if(k===mode)return
+  if(k===3)setTraceFace(view)
   reset();setCodeTab(0);setMode(k)
   if(!world&&k===2){align(0);isolate(true)}
   else setCam(initCam)
@@ -48,7 +53,8 @@ export function VolumeView({world=false,seed=17}:{world?:boolean,seed?:number}){
   return ()=>clearTimeout(tick)
  },[step,max,run])
  useEffect(()=>{
-  const c=canvas.current!
+  const c=canvas.current
+  if(!c)return
   let id=0
   const draw=()=>{cancelAnimationFrame(id);id=requestAnimationFrame(()=>{hits.current=paintVolume(c,model,cam,world,gap,mode,done,dirty,focus,pos||null,only)})}
   const watch=new ResizeObserver(draw);watch.observe(c);draw()
@@ -81,6 +87,12 @@ export function VolumeView({world=false,seed=17}:{world?:boolean,seed?:number}){
   for(let y=15;y>=0;y--)if(lookup(clean,p[0],y,p[2])){p[1]=y;break}
   reset();setPattern(0);setTool(0);setMode(0);separate(5);setCam(initCam);save([{point:p,before:1,after:i===3?3:0}])
  }
+ const modes=ctrl(world?['Материалы','Сетка','Чанки']:['Culling','Greedy','Сборка меша','По шагам'],mode,chooseMode)
+ const fullscreen=<button className="icon" aria-label={full?'Свернуть модель':'Развернуть модель'} onClick={()=>expand(!full)}>{full?<Minimize2/>:<Maximize2/>}</button>
+ if(mode===3)return <section className={'traceShell '+(full?'traceFull':'')}>
+   <GreedyRunner key={pattern+'-'+seed} model={model} cells={cells} scene={pattern} examples={examples}
+     initial={traceFace} changeScene={setExample} modes={modes} expand={fullscreen}/>
+ </section>
  const totals=done===max?max:model.culling-qList.slice(0,done).reduce((s,q)=>s+q.w*q.h-1,0)
  const q=region||qList[0]
  const where=last?.point||pos
@@ -103,8 +115,7 @@ export function VolumeView({world=false,seed=17}:{world?:boolean,seed?:number}){
  const comparison=world?[['Чанков','4'],['Блоков',fmt(model.solid)],['Граней',fmt(model.culling)],['Greedy',fmt(max)]]:[['Граней до Culling',fmt(model.solid*6)],['Culling',fmt(model.culling)],['Binary Greedy',fmt(max)],['Треугольников',fmt(totals*2)]]
  return <section className={'volume card '+(full?'volFull':'')}>
  <div className="volTop"><div className="volTitle">{world?<Boxes/>:<Box/>}<h2>{world?'Мир 2 × 2':'Чанк 16³'}</h2></div>
- {ctrl(world?['Материалы','Сетка','Чанки']:['Culling','Greedy','По шагам'],mode,chooseMode)}
- <button className="icon" aria-label="Развернуть модель" onClick={()=>expand(!full)}>{full?<Minimize2/>:<Maximize2/>}</button></div>
+ {modes}{fullscreen}</div>
  <div className="volMain">
  <div className="volLeft">
  <div className="labCanvas">
@@ -121,7 +132,7 @@ export function VolumeView({world=false,seed=17}:{world?:boolean,seed?:number}){
  <div className="volStats">{comparison.map(([l,n])=><div key={l}><small>{l}</small><b>{n}</b></div>)}</div>
  </div>
  <div className="volPanel">
- {!world&&<label>Пример<select value={pattern} onChange={e=>setExample(+e.target.value)}>{['Ступени','Заполненный чанк','Шахматный слой 16 × 5 × 16','Три материала','Рельеф по seed'].map((l,i)=><option key={l} value={i}>{l}</option>)}</select></label>}
+ {!world&&<label>Пример<select value={pattern} onChange={e=>setExample(+e.target.value)}>{examples.map((l,i)=><option key={l} value={i}>{l}</option>)}</select></label>}
  {world&&<><label>Раздвинуть чанки <b>{gap}</b><input aria-label="Раздвинуть чанки" type="range" min="0" max="10" value={gap} onChange={e=>separate(+e.target.value)}/></label>
  <h3>Пример правки</h3><div className="volPresets">{['В центре','На стыке','В углу','Перекрасить'].map((s,i)=><button key={i} onClick={()=>editCase(i)}>{s}</button>)}</div></>}
  {!world&&mode===2?<><div className="runControls"><button className="primary" aria-label={run?'Пауза':'Воспроизвести'} onClick={()=>{if(step>=max){seek(0);align(0)}start(!run)}}>{run?<Pause size={17}/>:<Play size={17}/>}</button><button className="nextStep" onClick={()=>jump(step-1)} disabled={!step}>Назад</button><button className="nextStep" onClick={()=>jump(step+1)} disabled={step>=max}>Шаг</button></div>
