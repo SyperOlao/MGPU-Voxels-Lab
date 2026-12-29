@@ -1,0 +1,36 @@
+# npm, Vite and TypeScript
+node_modules/
+.npm/
+.vite/
+.vite-temp/
+*.tsbuildinfo
+*.log
+
+# Generated site and standalone bundle
+/dist/
+/Start.html
+/coverage/
+
+# Original Sites export and local record backups
+/original/
+*.backup.json
+mgpu-records*.json
+
+# Machine-specific settings and credentials
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+*.pfx
+
+# Editors and operating systems
+.idea/
+.vscode/
+.vs/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
