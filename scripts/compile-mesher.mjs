@@ -29,15 +29,30 @@ const dir = await mkdtemp(join(tmpdir(), 'voxel-mesher-'))
 try {
   await writeFile(join(dir,'quad.inc'), source(13,65))
   await writeFile(join(dir,'greedy.inc'), source(165,228,hooks))
+  await writeFile(join(dir,'culling.inc'), source(120,154,{
+    131:'block(x,y,z,result.Vertices.size()/4);',
+    148:'reportFace(x,y,z,face,static_cast<int>(type),result);'
+  }))
+  await writeFile(join(dir,'rows.inc'), source(66,116,{
+    89:'if (rectangles.size() == selectedQuad) bits(89, rows);',
+    95:'if (rectangles.size() == selectedQuad + 1) bits(95, rows);'
+  }))
+  // Capture the source masks for the group that emitted the requested rectangle.
+  await writeFile(join(dir,'binary.inc'), source(229,299,{
+    284:'const int start = rectangles.size();',
+    285:'if (start <= selectedQuad && selectedQuad < rectangles.size()) { bits(266, layers[i].material[m]); bits(277, blocked); }',
+    296:'{',
+    297:'quad(r.plane->NormalAxis,r.slice,r.u,r.v,r.width,r.height,r.key,mesh.Vertices.last,mesh.Indices32.last); }'
+  }))
   const zig = (...args) => execFileSync('uv', ['run','--with','ziglang==0.14.1','python','-m','ziglang',...args],{stdio:'inherit'})
   const obj = join(dir,'greedy.o')
   zig('c++','-target','wasm32-freestanding','-std=c++17','-Oz','-fno-exceptions','-fno-rtti',
     '-c','-I',dir,resolve('scripts/mesher-wasm.cpp'),'-o',obj)
-  zig('wasm-ld','--no-entry','--export=input','--export=run','--export-memory','--allow-undefined',
+  zig('wasm-ld','--no-entry','--export=input','--export=run','--export=culling','--export=binary','--export-memory','--allow-undefined',
     '--strip-all',obj,'-o',join(dir,'greedy.wasm'))
   const bytes = await readFile(join(dir,'greedy.wasm'))
   for (const {module,name} of WebAssembly.Module.imports(new WebAssembly.Module(bytes))) {
-    if (module !== 'env' || !['frame','quad'].includes(name)) throw new Error('Unexpected import: '+name)
+    if (module !== 'env' || !['frame','quad','block','bits'].includes(name)) throw new Error('Unexpected import: '+name)
   }
   await writeFile('src/greedy.wasm',bytes)
   console.log('src/greedy.wasm',bytes.length,'bytes')

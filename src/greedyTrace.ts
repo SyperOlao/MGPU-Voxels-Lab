@@ -14,25 +14,41 @@ let compiled:WebAssembly.Module | undefined
 
 // C++ reuses the mask and vertex buffers. Copy each observation before
 // returning control to Wasm so that playback can seek in either direction.
-export function runMesher(cells:Uint8Array, {axis,slice}:Slice) {
+function execute(cells:Uint8Array, mode:'slice'|'culling'|'binary', a=0,b=0) {
   compiled ??= new WebAssembly.Module(Uint8Array.from(atob(wasm.split(',')[1]), c=>c.charCodeAt(0)))
   const frames:Frame[] = [], quads:OutputQuad[] = []
+  const blocks:{point:Point,first:number}[]=[]
+  const rows:Record<number,Uint16Array>={}
   const env = {
+    block(x:number,y:number,z:number,first:number){blocks.push({point:[x,y,z],first})},
+    bits(line:number,ptr:number){rows[line]=new Uint16Array(memory.buffer,ptr,16).slice()},
     frame(line:number,ptr:number,u:number,v:number,w:number,h:number,key:number,count:number) {
       const mask = Int8Array.from(new Int32Array(memory.buffer,ptr,256))
       frames.push({line,mask,u,v,w,h,key,count})
     },
     quad(axis:number,slice:number,u:number,v:number,w:number,h:number,key:number,verts:number,idx:number) {
-      const vertices = new Float32Array(memory.buffer,verts,32).slice()
+      // Skip the normal used for neighbour checks. The output table retains
+      // the original eight-float position, UV and tangent layout.
+      const vertices=new Float32Array(32)
+      for(let i=0;i<4;i++)vertices.set(new Float32Array(memory.buffer,verts+44*i,8),8*i)
       const indices = new Uint32Array(memory.buffer,idx,6).slice()
       quads.push({axis,slice,u,v,w,h,key,vertices,indices})
     }
   }
-  const {memory,input,run} = new WebAssembly.Instance(compiled,{env}).exports as {
-    memory:WebAssembly.Memory, input:()=>number, run:(axis:number,slice:number)=>number
+  const {memory,input,run,culling,binary} = new WebAssembly.Instance(compiled,{env}).exports as {
+    memory:WebAssembly.Memory, input:()=>number, run:(axis:number,slice:number)=>number,
+    culling:()=>number, binary:(index:number)=>number
   }
   new Uint8Array(memory.buffer,input(),32*16*32).set(cells)
-  const total = run(axis,slice)
+  const total=mode==='culling'?culling():mode==='binary'?binary(a):run(a,b)
+  return {frames,quads,total,blocks,rows}
+}
+
+export function runCulling(cells:Uint8Array){return execute(cells,'culling')}
+export function runBinary(cells:Uint8Array,index:number){return execute(cells,'binary',index)}
+
+export function runMesher(cells:Uint8Array, {axis,slice}:Slice) {
+  const {total,quads,frames}=execute(cells,'slice',axis,slice)
   if (!frames.length) frames.push({line:166,mask:new Int8Array(256),u:0,v:0,w:0,h:0,key:0,count:0})
   const start = frames[0].count
   const visible = frames[0].mask.reduce((n,k)=>n+Number(k!==0),0)

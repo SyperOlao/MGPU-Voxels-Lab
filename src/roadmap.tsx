@@ -5,6 +5,7 @@ import {Code} from './codeblock'
 import {Step,initial,frames,Example} from './traceSteps'
 import {Tour,Profile,Stream} from './guide'
 import {VolumeView} from './volumeView'
+import {EditableSlice} from './lab'
 import {Visual} from './stageViews'
 
 const labels=['Базовый чанк','Greedy Meshing','Мир из чанков','Рельеф и seed','Raycast','Рендеринг','Палитра','Стриминг','Потоки CPU','GPU Merge','Видимость','Профайлер']
@@ -68,7 +69,7 @@ export function Roadmap({tasks,selected,edit,choose,go,seed,setSeed}:Props){
  </section>
  <section className="card lesson"><div className="lessonHeader"><div><h2>{current.title}</h2><span className={'badge task'+current.status}>{statuses.task[current.status]}</span></div><button className="icon" title="Изменить этап" aria-label="Изменить этап" onClick={()=>edit(current)}><Pencil/></button></div>
  {(stage===1||stage===2)&&<div className="tabs roadModes"><button className={detail!==current.id?'on':''} onClick={()=>details('')}>3D-модель</button><button className={detail===current.id?'on':''} onClick={()=>details(current.id)}>Срез и код C++</button></div>}
- {example?(stage===1||stage===2)&&detail!==current.id?<VolumeView key={current.id} world={stage===2} seed={seed}/>:stage>=6?<div className="roadMore">{stage===7&&<Stream/>}{stage===11&&<Profile/>}<Tour key={current.id} compact={stage!==12} start={[6,5,2,3,4,7,0][stage-6]} go={go}/></div>:<Walk key={current.id} id={stage} seed={seed} setSeed={setSeed}/>:<p className="customText">Чтобы подключить интерактивный разбор, выбери алгоритм в настройках этапа.</p>}</section>
+ {example?(stage===1||stage===2)&&detail!==current.id?<VolumeView key={current.id} world={stage===2} seed={seed}/>:stage===1?<EditableSlice small/>:stage>=6?<div className="roadMore">{stage===7&&<Stream/>}{stage===11&&<Profile/>}<Tour key={current.id} compact={stage!==12} start={[6,5,2,3,4,7,0][stage-6]} go={go}/></div>:<Walk key={current.id} id={stage} seed={seed} setSeed={setSeed}/>:<p className="customText">Чтобы подключить интерактивный разбор, выбери алгоритм в настройках этапа.</p>}</section>
  <div className="dashboard">{example&&stage<12&&<Quiz key={current.id} id={stage}/>}<section className="card panel quiz"><div className="split"><h2><BookOpen/>Проверка этапа</h2><small>Готово {done} из {tasks.length}</small></div><p>{current.body||'В описании этапа можно записать, что нужно проверить.'}</p>{+current.tag>=5&&<button className="textlink" onClick={()=>go(+current.tag)}>Открыть раздел «{titles[+current.tag]}»</button>}</section></div>
  <p className="caption">Фрагменты C++ и HLSL взяты из коммита <a className="textlink" href={repo+'/commit/'+sha} rel="noreferrer" target="_blank">fc4edda</a>. Шаги воспроизводят логику кода на модели в браузере.</p></>
 }

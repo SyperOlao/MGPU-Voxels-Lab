@@ -5,12 +5,12 @@ import type {Frame,Region,Slice} from './greedyTrace'
 
 type Props = {
   model:Volume, extent:Point, target:Slice, frame:Frame, completed:Region[],
-  u:number, v:number, selectFace:(f:Face)=>void
+  u:number, v:number, selectFace:(f:Face)=>void, manual?:boolean
 }
 const home:Camera={a:Math.PI/4,b:Math.PI/6,z:1}
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x))
 
-function overlay({extent,target,frame,completed,u,v}:Props):SliceDrawing {
+export function overlay({extent,target,frame,completed,u,v}:Props):SliceDrawing {
   const {axis,slice}=target
   const [U,V]=uvAxes[axis]
   const bounds:Point=[...extent]
@@ -71,24 +71,35 @@ function overlay({extent,target,frame,completed,u,v}:Props):SliceDrawing {
 
 export function SliceScene(props:Props){
   const {target,model,selectFace}=props
-  const [camera,setCamera]=useState(home)
+  return <section className="card slicePane">
+    <div className="sliceHeading"><h2>Чанк в 3D</h2><code>{model.solid} / 4096 вокселей</code></div>
+    <SceneCanvas model={model} cut={overlay(props)} selectFace={selectFace}/>
+    <div className="sliceLegend"><span><i className="voxelSwatch"/>Блок</span><span><i className="planeSwatch"/>Срез</span><span><i className="quadSwatch"/>Собранный квад</span></div>
+    <div className="sliceReadout">
+      <code>Плоскость {axes[target.axis]} = {target.slice-.5}</code>
+      <span>Слои {target.slice-1} и {target.slice} · нажми на грань для выбора {props.manual?'ячейки':'среза'}</span>
+    </div>
+  </section>
+}
+
+export function SceneCanvas({model,selectFace,cut,done=0,focus=-1,initial=home}:{
+  model:Volume,selectFace:(f:Face)=>void,cut?:SliceDrawing,done?:number,focus?:number,initial?:Camera
+}){
+  const [camera,setCamera]=useState(initial)
   const canvas=useRef<HTMLCanvasElement>(null)
   const hits=useRef<ScreenFace[]>([])
   const drag=useRef<{x:number,y:number,start:Camera,moved:boolean}|null>(null)
   const zoom=(d:number)=>setCamera(c=>({...c,z:clamp(c.z+d,.5,3)}))
   useEffect(()=>{
     const c=canvas.current!
-    const cut=overlay(props)
-    const draw=()=>{hits.current=paintVolume(c,model,camera,false,0,0,0,[],-1,null,false,cut)}
+    const draw=()=>{hits.current=paintVolume(c,model,camera,{cut,done,focus})}
     const observer=new ResizeObserver(draw)
     observer.observe(c)
     draw()
     return ()=>observer.disconnect()
-  },[props,camera,model])
-  return <section className="card slicePane">
-    <div className="sliceHeading"><h2>Чанк в 3D</h2><code>{model.solid} / 4096 вокселей</code></div>
-    <div className="sliceCanvas">
-      <canvas ref={canvas} tabIndex={0} aria-label="Чанк в 3D. Потяни для поворота или выбери грань для перехода к срезу."
+  },[cut,camera,model,done,focus])
+  return     <div className="sliceCanvas">
+      <canvas ref={canvas} tabIndex={0} aria-label="Чанк в 3D. Потяни для поворота или выбери грань для разбора."
         onPointerDown={e=>{
           e.currentTarget.setPointerCapture(e.pointerId)
           drag.current={x:e.clientX,y:e.clientY,start:camera,moved:false}
@@ -119,13 +130,7 @@ export function SliceScene(props:Props){
       <div className="volZoom">
         <button title="Приблизить" onClick={()=>zoom(.2)}><Plus/></button>
         <button title="Отдалить" onClick={()=>zoom(-.2)}><Minus/></button>
-        <button title="Сбросить камеру" onClick={()=>setCamera(home)}><RotateCcw/></button>
+        <button title="Сбросить камеру" onClick={()=>setCamera(initial)}><RotateCcw/></button>
       </div>
     </div>
-    <div className="sliceLegend"><span><i className="voxelSwatch"/>Блок</span><span><i className="planeSwatch"/>Срез</span><span><i className="quadSwatch"/>Собранный квад</span></div>
-    <div className="sliceReadout">
-      <code>Плоскость {axes[target.axis]} = {target.slice-.5}</code>
-      <span>Слои {target.slice-1} и {target.slice} · нажми на грань для выбора среза</span>
-    </div>
-  </section>
 }

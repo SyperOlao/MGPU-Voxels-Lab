@@ -123,13 +123,18 @@ export type SliceDrawing={
  draw:(ctx:CanvasRenderingContext2D,project:(p:Point)=>[number,number])=>void
 }
 export type ScreenFace={f:Face,x:number,y:number,ux:number,uy:number,vx:number,vy:number,depth:number}
+type DrawOptions={
+ world?:boolean, gap?:number, mode?:number, done?:number, dirty?:number[], focus?:number,
+ selected?:Point, only?:boolean, cut?:SliceDrawing, assembly?:boolean, triangles?:boolean
+}
 export function pick(list:ScreenFace[],px:number,py:number){
  for(let k=list.length-1;k>=0;k--){
   const {f,x,y,ux,uy,vx,vy}=list[k],det=ux*vy-uy*vx,dx=px-x,dy=py-y
   if(Math.abs(det)>.0001&&Math.abs((dx*vy-dy*vx)/det)<=1.0001&&Math.abs((ux*dy-uy*dx)/det)<=1.0001)return f
  }
 }
-export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,world:boolean,gap:number,mode:number,done:number,dirty:number[],focus:number,selected:Point|null,only:boolean,cut?:SliceDrawing){
+export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,options:DrawOptions={}){
+ const {world=false,gap=0,mode=0,done=0,dirty=[],focus=-1,selected,only,cut,assembly,triangles}=options
  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,Math.max(1.5,devicePixelRatio))
  if(!w||!h)return []
  if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
@@ -142,13 +147,16 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,wor
  const screen:ScreenFace[]=[]
  let minY=Infinity,maxY=-Infinity,minX=Infinity,maxX=-Infinity
  for(const f of model.faces){
-  if(f.hidden&&!gap||D[f.axis]*f.sign<.002)continue
+  if(f.hidden&&!gap||(!only&&D[f.axis]*f.sign<.002))continue
   if(only&&active&&(f.axis!==active.axis||f.sign!==active.sign||f.p[f.axis]%16!==active.layer))continue
   const [u,v]=uvAxes[f.axis]
   const point=[f.p[0]-offset+((f.chunk%2)-.5)*gap,f.p[1],f.p[2]-offset+((f.chunk>>1)-.5)*gap]
   point[f.axis]+=f.sign*.5
   const x=mult(X,point),y=mult(Y,point),depth=mult(D,point)
-  minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)
+  // Fit the projected corners in the paired views, including a single isolated face.
+  const rx=assembly?(Math.abs(X[u])+Math.abs(X[v]))/2:0
+  const ry=assembly?(Math.abs(Y[u])+Math.abs(Y[v]))/2:0
+  minX=Math.min(minX,x-rx);maxX=Math.max(maxX,x+rx);minY=Math.min(minY,y-ry);maxY=Math.max(maxY,y+ry)
   screen.push({f,x,y,depth,ux:X[u]*.5,uy:Y[u]*.5,vx:X[v]*.5,vy:Y[v]*.5})
  }
  if(!screen.length&&!cut){ctx.textAlign='center';ctx.fillStyle='#455a78';ctx.font='15px Arial';ctx.fillText('Нет видимых граней',w/2,h/2);return []}
@@ -166,11 +174,12 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,wor
    minY=Math.min(minY,wy);maxY=Math.max(maxY,wy)
   }
  }
- const scale=(cut?Math.min((w-42)/(maxX-minX),(h-54)/(maxY-minY)):
+ const scale=(assembly?Math.min(.78*w/(maxX-minX),.81*h/(maxY-minY)):
+  cut?Math.min((w-42)/(maxX-minX),(h-54)/(maxY-minY)):
   Math.min((w-32)/(Math.max(maxX-minX,n*.9)+1.8),(h-55)/(Math.max(maxY-minY,n*.5)+1.8)))*cam.z
- const cx=w/2-(minX+maxX)*scale/2,cy=h/2+(cut?-5:5)-(minY+maxY)*scale/2
- if(!cut){
-  ctx.save();ctx.translate(w/2,h-30);ctx.scale(1,.17)
+ const cx=w/2-(minX+maxX)*scale/2,cy=h/2+(cut?-5:assembly?-3:5)-(minY+maxY)*scale/2
+ if(!cut&&!only){
+  ctx.save();ctx.translate(w/2,assembly?h*.90:h-30);ctx.scale(1,.17)
   const shade=ctx.createRadialGradient(0,0,0,0,0,scale*n*.76)
   shade.addColorStop(0,'#28487538');shade.addColorStop(1,'#28487500');ctx.fillStyle=shade;ctx.fillRect(-w,-h,2*w,2*h);ctx.restore()
  }
@@ -187,19 +196,54 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,wor
   if(world&&mode!==2&&f.mat===1)base=greens[(f.p[0]*19+f.p[2]*7+f.p[1])%4]
   if(world&&dirty.includes(f.chunk))base=dirty[0]===f.chunk?'#4398ff':'#ffb341'
   if(f.hidden)base='#91a5bd'
-  if(!world&&mode===2)base=completed?['#63cba5','#74a9ff','#a08ceb','#51bdd9'][f.q%4]:'#b5c5da'
-  if(hot)base='#ffbe42'
-  const color=cut?tint(['','#c6d6fb','#f1c79d','#acb9d1'][f.mat],f.axis===1?(f.sign>0?1:.73):f.axis===0?.79:.9):tint(base,f.axis===1?(f.sign>0?1.06:.58):f.axis===0?.73:.89)
+  if(assembly)base=completed?'#76d6c3':'#c8d8f1'
+  if(hot)base=assembly&&completed?'#32c5a5':'#ffbf56'
+  const color=assembly&&hot?base:cut?tint(['','#c6d6fb','#f1c79d','#acb9d1'][f.mat],f.axis===1?(f.sign>0?1:.73):f.axis===0?.79:.9):tint(base,f.axis===1?(f.sign>0?1.06:.58):f.axis===0?.73:.89)
   ctx.beginPath();ctx.moveTo(xx[0],yy[0]);for(let k=1;k<4;k++)ctx.lineTo(xx[k],yy[k]);ctx.closePath()
   ctx.fillStyle=ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fill()
-  const edges=world?(mode===1?15:0):(completed||hot?f.edges:15)
+  // Split each unit square before merging and the entire rectangle afterwards.
+  // Clip each segment so that nearer voxels still occlude the triangle edges.
+  if(triangles){
+   const q=model.quads[f.q], [U,V]=uvAxes[f.axis]
+   const i=completed?f.p[U]-q.u:0,j=completed?f.p[V]-q.v:0
+   const width=completed?q.w:1,height=completed?q.h:1
+   const flip=f.axis===0&&f.sign<0
+   const a=flip?width:0,b=flip?0:width
+   ctx.save();ctx.clip();ctx.beginPath()
+   ctx.moveTo(xx[0]+2*((a-i)*ux-j*vx),yy[0]+2*((a-i)*uy-j*vy))
+   ctx.lineTo(xx[0]+2*((b-i)*ux+(height-j)*vx),yy[0]+2*((b-i)*uy+(height-j)*vy))
+   ctx.strokeStyle=hot?'#17324cb3':'#2b476580';ctx.lineWidth=1;ctx.stroke();ctx.restore()
+  }
+  const edges=world?(mode===1?15:0):(completed?f.edges:15)
   if(edges){
-   ctx.strokeStyle=hot?'#94410c':world?'#19346155':completed?'#1a375ecc':'#1c406b73';ctx.lineWidth=hot?2:world?.7:completed?1.4:.75
+   ctx.strokeStyle=hot?(assembly&&completed?'#006453':'#94410c'):world?'#19346155':completed?'#1a375ecc':'#1c406b73';ctx.lineWidth=hot?2:world?.7:completed?1.4:.75
    ctx.beginPath()
    for(let j=0;j<4;j++)if(edges&(1<<j)){ctx.moveTo(xx[j],yy[j]);ctx.lineTo(xx[(j+1)%4],yy[(j+1)%4])}
    ctx.stroke()
   }
   if(selected&&selected.every((a,k)=>a===f.p[k]))mark=t
+ }
+ // A checkerboard or a bridge can hide an entire selected region. Trace its
+ // projected boundary through the foreground without changing picking order.
+ if(assembly&&active&&!only){
+  const {axis,sign,layer,u,v,w:width,h:height}=active
+  const [U,V]=uvAxes[axis]
+  const project=(du:number,dv:number):[number,number]=>{
+   const point=[0,0,0]
+   point[axis]=layer+sign*.5
+   point[U]=u+du-.5
+   point[V]=v+dv-.5
+   point[0]-=offset;point[2]-=offset
+   return [cx+scale*mult(X,point),cy+scale*mult(Y,point)]
+  }
+  if(pick(screen,...project(width/2,height/2))?.q!==focus){
+   ctx.save();ctx.beginPath()
+   ctx.moveTo(...project(0,0));ctx.lineTo(...project(width,0))
+   ctx.lineTo(...project(width,height));ctx.lineTo(...project(0,height));ctx.closePath()
+   ctx.lineWidth=2;ctx.strokeStyle=focus<done?'#006453':'#94410c'
+   ctx.fillStyle=focus<done?'#32c5a577':'#ffbf5677'
+   ctx.setLineDash([4,3]);ctx.fill();ctx.stroke();ctx.restore()
+  }
  }
  if(cut)cut.draw(ctx,([x,y,z])=>{
   const pt=[x-offset,y,z-offset]

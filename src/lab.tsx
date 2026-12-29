@@ -1,7 +1,10 @@
-import React,{useEffect,useState} from 'react'
+import React,{useEffect,useState,useMemo} from 'react'
 import {Play,Pause,StepForward,StepBack,RotateCcw} from 'lucide-react'
 import {Scene} from './scene'
-import {greedy,range,trace,nodeHeight,height} from './model'
+import {GreedyRunner} from './greedyRunner'
+import {maskPreset} from './traceSteps'
+import {buildVolume,pack} from './volume'
+import {range,trace,nodeHeight,height} from './model'
 type Props={seed:number,setSeed:(n:number)=>void}
 function usePlayback(end:number,initial=0){
  const [step,go]=useState(initial),[playing,start]=useState(false)
@@ -24,19 +27,31 @@ function buildMask(k:number){
  const rows=['111100022200','111101122200','111101122200','000001100000','222221111111','222221111111','022200001111','022201100000']
  return rows.map((row,y)=>row.split('').map((ch,x)=>k===1?1:k===2?(x+y)%2:k===3?0:ch==='2'?-1:+ch))
 }
-function Greedy(){
- const [grid,set]=useState(()=>buildMask(0)),[pattern,choose]=useState(0)
- const rects=greedy(grid),count=grid.flat().filter(Boolean).length
- const {index,jump,controls}=usePlayback(rects.length,2),quad=rects[index-1],left=count-rects.slice(0,index).reduce((a,r)=>a+r.w*r.h,0)
- const modify=(y:number,x:number)=>{choose(-1);jump(0);set(grid.map((row,j)=>row.map((v,i)=>x===i&&y===j?v===1?-1:v===-1?0:1:v)))}
- return <div className="card panel"><div className="tabs">{['Пример','Сплошная','Шахматная','Очистить'].map((l,i)=><button key={i} className={pattern===i?'on':''} onClick={()=>{set(buildMask(i));choose(i);jump(0)}}>{l}</button>)}</div>
- <div className="lab"><div><div className="board mask">{grid.map((row,y)=>row.map((v,x)=><button aria-label={'Грань '+x+', '+y+' = '+v} key={y*12+x} onClick={()=>modify(y,x)} className={v>0?'pos':v<0?'neg':''}>{v>0?'+':v<0?'−':''}</button>))}
- {rects.slice(0,index).map((q,i)=><div key={i} className={'rect '+(q.d<0?'orange ':'')+(i===index-1?'last':'')} style={{top:q.y*12.5+'%',left:q.x/12*100+'%',width:q.w/12*100+'%',height:q.h*12.5+'%'}}>{q.w*q.h>1?q.w+'×'+q.h:''}</div>)}</div>{controls}</div>
- <div className="readout"><h2>Срез маски</h2><p>Нажми на ячейку, чтобы сменить нормаль или убрать грань. Синий означает +1, оранжевый −1.</p>
- {data('Граней до объединения',count)}{data('Прямоугольников',index)}{data('Осталось граней',left)}{data('Треугольников сейчас',2*(left+index))}
- <code className="cmd">{quad?'AppendQuad(u='+quad.x+', v='+quad.y+', w='+quad.w+', h='+quad.h+', dir='+quad.d+')':count?'Поиск первой ненулевой ячейки':'Маска пуста'}</code>
- <p>{index===rects.length&&count>0?'Сокращение числа треугольников на '+Math.round((1-index/count)*100)+'%.':'Каждый шаг расширяет одну область по ширине и высоте и удаляет её из маски.'}</p></div></div></div>
+export function EditableSlice({small=false}:{small?:boolean}){
+ const preset=(n:number)=>{
+   const cells=new Uint8Array(32*16*32)
+   if(n===3)return cells
+   const grid=small?maskPreset(n):buildMask(n)
+   grid.forEach((row,z)=>row.forEach((key,x)=>{if(key)cells[pack(x,key>0?0:1,z)]=1}))
+   return cells
+ }
+ const [cells,setCells]=useState(()=>preset(0)),[pattern,choose]=useState(0),[revision,reset]=useState(0)
+ const model=useMemo(()=>buildVolume(cells,false),[cells])
+ const edit=(index:number)=>{
+   const next=cells.slice()
+   const x=index%16,z=index>>4,below=pack(x,0,z),above=pack(x,1,z)
+   next[below]=Number(!cells[below]&&!cells[above])
+   next[above]=cells[below]
+   setCells(next);choose(-1)
+ }
+ const controls=<><div className="tabs">{['Пример','Сплошная','Шахматная','Очистить'].map((l,i)=>
+   <button key={i} className={pattern===i?'on':''} onClick={()=>{setCells(preset(i));choose(i);reset(n=>n+1)}}>{l}</button>)}</div>
+   <p>Меняй ячейки маски кликом. Пустая ячейка → блок снизу (+1) → блок сверху (−1) → пустая ячейка. После правки разбор начнётся заново.</p></>
+ return <section className="traceShell"><GreedyRunner key={revision} model={model} cells={cells}
+   modes={<h2>Редактор среза Y = 0,5</h2>} expand={null} initial={null} fromAssembly={false}
+   scene={0} examples={[]} changeScene={()=>{}} manual={{width:small?8:12,controls,edit}}/></section>
 }
+
 function Chunks(){
  const [x,setX]=useState(-1),[z,setZ]=useState(0),[y,setY]=useState(5)
  const cx=Math.floor(x/16),cz=Math.floor(z/16),lx=x-16*cx,lz=z-16*cz
@@ -91,5 +106,5 @@ function Render(props:Props){
  return <><div className="card panel"><div className="flow passes">{['Тени','Нормали и SSAO','Основной проход','Вывод'].map((name,i)=><button key={i} className={index===i?'on':''} onClick={()=>jump(i)}>{name}<small>{['RecordShadow','RecordNormals + SSAO','RecordMain','RecordOutput'][i]}</small></button>)}</div>{controls}<p>{['Карта глубины для источника света. В модели оттенок показывает относительную глубину видимых граней.','Цвет кодирует ориентацию поверхности. Затемнение у соседних блоков иллюстрирует окклюзию.','Цвет, тени и материалы собираются в промежуточную текстуру. Проверь видимость слоя Opaque и режим сетки.','Полноэкранный quad выводит текстуру на back buffer. После перехода в PRESENT композиция должна совпадать с основным проходом.'][index]}</p></div><Scene {...props} pass={index}/><p className="caption">Упрощённая модель проходов на Canvas. Значения буферов и длительность кадра с GPU не считываются.</p></>
 }
 export function Lab({page,...props}:Props&{page:number}){
- return page===5?<Greedy/>:page===6?<Chunks/>:page===7?<Terrain {...props}/>:page===8?<Ray/>:<Render {...props}/>
+ return page===5?<EditableSlice/>:page===6?<Chunks/>:page===7?<Terrain {...props}/>:page===8?<Ray/>:<Render {...props}/>
 }

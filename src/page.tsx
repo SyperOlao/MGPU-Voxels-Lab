@@ -8,7 +8,7 @@ import changes from './files.json'
 import {Roadmap} from './roadmap'
 import {Lab} from './lab'
 import {Tour,Stream,Profile,Compute} from './guide'
-import {VolumeView} from './volumeView'
+import {meshModes,VolumeView} from './volumeView'
 import recent from './recent.json'
 import {Workflow,Boxes as CubeIcon,Activity} from 'lucide-react'
 
@@ -60,6 +60,7 @@ function Editor({r,save,close,edit}:{r:RecordItem,save:(item:RecordItem)=>Promis
 }
 export default function App(){
  const [recentOnly,setRecent]=useState(false),[labTab,pickLab]=useState(0)
+ const [startMode,setStartMode]=useState(3)
  const [page,setPage]=useState(0),[small,collapse]=useState(false),[menu,toggle]=useState(false),[seed,setSeed]=useState(17)
  const [modal,open]=useState(''),[draft,edit]=useState<RecordItem|null>(null),[records,replace]=useState<RecordItem[]>([]),[db,setDb]=useState('loading')
  const [filter,filterBy]=useState('Все'),[query,search]=useState(''),[term,find]=useState(''),[selected,select]=useState(''),[notice,announce]=useState('')
@@ -76,7 +77,13 @@ export default function App(){
   return ()=>window.removeEventListener('storage',sync)
  },[])
  useEffect(()=>{
-  const hash=()=>{const [key,stage]=location.hash.slice(1).split('/');const p=Math.max(0,hashes.indexOf(key));setPage(p);pickLab(0);filterBy('Все');select(p===1?stage||'':'');find('');window.scrollTo(0,0)}
+  const hash=()=>{
+   const [key,stage]=location.hash.slice(1).split('/')
+   const p=Math.max(0,hashes.indexOf(key))
+   setPage(p)
+   setStartMode(key==='greedy'&&meshModes.includes(stage)?meshModes.indexOf(stage):3)
+   pickLab(0);filterBy('Все');select(p===1?stage||'':'');find('');window.scrollTo(0,0)
+  }
   const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog')){e.preventDefault();search('');open('search')}if(e.key==='Escape')toggle(false)}
   hash();load();window.addEventListener('hashchange',hash);window.addEventListener('keydown',key)
   return ()=>{window.removeEventListener('hashchange',hash);window.removeEventListener('keydown',key)}
@@ -138,7 +145,7 @@ export default function App(){
  {page===11&&<><Stream/><Tour start={5} compact go={go}/></>}
  {page===12&&<Compute go={go}/>}
  {page===13&&<><Profile/><Tour start={7} compact go={go}/></>}
- {page===5&&<><VolumeView key={page} seed={seed}/>
+ {page===5&&<><VolumeView key={startMode} seed={seed} startMode={startMode}/>
  <div className="tabs volumeTabs"><button className={labTab===1?'on':''} aria-expanded={labTab===1} onClick={()=>pickLab(labTab?0:1)}><Layers size={16}/>Срез 2D</button><button onClick={()=>chooseStage('step-1/code')}><Code2 size={16}/>Пошаговый разбор 2D</button></div>
  {labTab===1&&<Lab page={page} seed={seed} setSeed={setSeed}/>}</>}
  {page===6&&<><div className="tabs volumeTabs"><button className={labTab===0?'on':''} onClick={()=>pickLab(0)}><CubeIcon size={16}/>3D-модель</button><button className={labTab===1?'on':''} onClick={()=>pickLab(1)}><Layers size={16}/>Срез 2D</button><button onClick={()=>chooseStage('step-2/code')}><Code2 size={16}/>Пошаговый разбор 2D</button></div>
