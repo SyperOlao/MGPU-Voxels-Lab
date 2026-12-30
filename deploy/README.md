@@ -1,12 +1,15 @@
 # Публикация MGPU-Voxels Lab
 
-Сайт доступен по адресу [sacura-test.duckdns.org/mgpu-voxels/](https://sacura-test.duckdns.org/mgpu-voxels/).
+Сайт доступен по адресу [mgpu-voxels.sacura-test.duckdns.org](https://mgpu-voxels.sacura-test.duckdns.org/).
+Старые ссылки вида [sacura-test.duckdns.org/mgpu-voxels/#roadmap/step-2](https://sacura-test.duckdns.org/mgpu-voxels/#roadmap/step-2)
+перенаправляют на [тот же урок](https://mgpu-voxels.sacura-test.duckdns.org/#roadmap/step-2).
+Браузер хранит заметки и настройки отдельно для каждого домена.
 
 Каждый push в `main` запускает [Deploy MGPU-Voxels Lab](../.github/workflows/deploy.yml).
 Повторную публикацию можно запустить на вкладке **Actions** через **Run workflow** для `main`.
 Workflow устанавливает зависимости из lock-файла, запускает тесты и сборку на Node.js 24.
 Только актуальный коммит отправляет на сервер содержимое `dist/`. Файл `Start.html` остаётся в сборочном окружении.
-После переключения версии workflow сравнивает HTML, JS и CSS по HTTPS с результатом сборки.
+После переключения версии workflow проверяет перенаправление со старого адреса и сравнивает HTML, JS и CSS по HTTPS с результатом сборки.
 
 ## Доступ
 
@@ -54,14 +57,24 @@ docker run --detach --name mgpu-voxels --restart unless-stopped \
   caddy:2-alpine caddy file-server --root /site/current --listen :8080 --no-compress
 ```
 
-Внешний Caddy обслуживает несколько приложений. При замене его Caddyfile сохрани эти правила
-в блоке домена `sacura-test.duckdns.org` перед общим `handle`.
+Внешний Caddy обслуживает несколько приложений. Для лаборатории нужен отдельный блок уровня сайта.
 
 ```caddyfile
-    handle /mgpu-voxels {
-        redir * /mgpu-voxels/ 308
-    }
-    handle_path /mgpu-voxels/* {
-        reverse_proxy mgpu-voxels:8080
+mgpu-voxels.sacura-test.duckdns.org {
+    encode zstd gzip
+    reverse_proxy mgpu-voxels:8080
+}
+```
+
+В блоке `sacura-test.duckdns.org` перед общим `handle` сохрани перенаправление только для лаборатории.
+Caddy убирает префикс пути и сохраняет параметры запроса. Браузер переносит часть после `#` на новый адрес.
+
+```caddyfile
+    @mgpu path /mgpu-voxels /mgpu-voxels/*
+    handle @mgpu {
+        route {
+            uri strip_prefix /mgpu-voxels
+            redir * https://mgpu-voxels.sacura-test.duckdns.org{uri} 302
+        }
     }
 ```

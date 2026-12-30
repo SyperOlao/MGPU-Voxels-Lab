@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: mgpu-voxels
-      url: https://sacura-test.duckdns.org/mgpu-voxels/
+      url: https://mgpu-voxels.sacura-test.duckdns.org/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,13 +63,21 @@ jobs:
             -o UserKnownHostsFile="$work/known_hosts" mgpu-deploy@89.37.185.93 \
             "publish $GITHUB_SHA $checksum" < "$work/site.tar"
 
-      - name: Verify the live page and assets
+      - name: Verify the live page, assets and legacy redirect
         if: steps.revision.outputs.current == 'true'
         run: |
+          site=https://mgpu-voxels.sacura-test.duckdns.org
+          redirect=$(curl -fsS --retry 3 --retry-all-errors --max-time 25 \
+            -o /dev/null -w '%{http_code} %{redirect_url}' \
+            'https://sacura-test.duckdns.org/mgpu-voxels/?check=deploy')
+          [[ "$redirect" == "302 $site/?check=deploy" ]] || {
+            echo "::error::Unexpected legacy redirect: $redirect"
+            exit 1
+          }
           for file in dist/index.html dist/assets/*.js dist/assets/*.css; do
             path=${file#dist/}
             curl -fsS --retry 3 --retry-all-errors --max-time 25 \
-              "https://sacura-test.duckdns.org/mgpu-voxels/${path%index.html}" \
+              "$site/${path%index.html}" \
               -o "$RUNNER_TEMP/live-file"
             cmp "$file" "$RUNNER_TEMP/live-file"
           done
