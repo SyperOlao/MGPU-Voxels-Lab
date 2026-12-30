@@ -269,7 +269,13 @@ for(const [stage,firstX,z,low] of [[6,3,80,4],[7,-2,-2,-26],[8,-4,32,-35]]){
     }
   }
   const rotated=bitmap()
-  renderStage(mesh,{...cam,a:1.2,b:.6},0,640,480,rotated)
+  const orbit={...cam,a:1.2,b:.6,z:1.4,panX:-.1,panY:.06}
+  const angled=renderStage(mesh,orbit,0,640,480,rotated)
+  // GPU-backed lessons pick on demand. A translated 1x1 raster must agree
+  // with the software depth/owner pass, including empty space and cutouts.
+  const projection=world.stageProjection(mesh,orbit,640,480,false)
+  for(const x of [3,150,317,490,636])for(const y of [5,130,243,370,476])
+    assert.equal(world.pickStagePixel(mesh,projection,x+.25,y+.75),angled.pick(x,y))
   assert.ok(rotated.some(Boolean)&&!rotated.every((v,i)=>front[i]===v))
   for(const mode of [1,2]){
     const pixels=bitmap()

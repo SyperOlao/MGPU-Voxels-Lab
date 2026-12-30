@@ -1,7 +1,7 @@
-import {useEffect,useRef,useState} from 'react'
-import {animateVolume} from './motionScene'
+import {useRef,useState} from 'react'
+import {useVolumeCanvas} from './useVolumeCanvas'
 import {Minus,Plus,RotateCcw} from 'lucide-react'
-import {axes,Camera,CellHighlight,Face,paintVolume,pick,Point,ScreenFace,SliceDrawing,uvAxes,Volume} from './volume'
+import {axes,Camera,CellHighlight,Face,pick,Point,SliceDrawing,uvAxes,Volume} from './volume'
 import type {Frame,Region,Slice} from './greedyTrace'
 
 type SliceOverlay = {
@@ -100,16 +100,9 @@ export function SceneCanvas({model,selectFace,cut,cell,done=0,focus=-1,initial=h
   model:Volume,selectFace:(f:Face)=>void,cut?:SliceDrawing,cell?:CellHighlight,done?:number,focus?:number,initial?:Camera
 }){
   const [camera,setCamera]=useState(initial)
-  const canvas=useRef<HTMLCanvasElement>(null)
-  const hits=useRef<ScreenFace[]>([])
+  const {canvas,hits}=useVolumeCanvas(model,camera,{cut,cell,done,focus})
   const drag=useRef<{x:number,y:number,start:Camera,moved:boolean}|null>(null)
   const zoom=(d:number)=>setCamera(c=>({...c,z:clamp(c.z+d,.5,3)}))
-  useEffect(()=>{
-    const c=canvas.current!
-    return animateVolume(c,model.faces.length,progress=>{
-      hits.current=paintVolume(c,model,camera,{cut,cell,done,focus,progress})
-    })
-  },[cut,cell,camera,model,done,focus])
   return     <div className="sliceCanvas">
       <canvas ref={canvas} tabIndex={0} aria-label="Чанк в 3D. Потяни для поворота или выбери грань для разбора."
         onPointerDown={e=>{

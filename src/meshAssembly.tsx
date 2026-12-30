@@ -1,10 +1,10 @@
-import {useLayoutEffect,useMemo,useRef,useState} from 'react'
-import {animateVolume} from './motionScene'
+import {useMemo,useRef,useState} from 'react'
+import {useVolumeCanvas} from './useVolumeCanvas'
 import {ArrowRight,Minus,Plus,RotateCcw} from 'lucide-react'
 import {assemblyCamera,assemblyCounts,assemblyStep,faces,rectangles,sliceCounts,triangles} from './assembly'
 import {Code} from './codeblock'
 import {range} from './model'
-import {axes,Camera,Face,materials,paintVolume,pick,Quad,ScreenFace,Volume} from './volume'
+import {axes,Camera,Face,materials,pick,Quad,Volume} from './volume'
 
 import {runBinary} from './greedyTrace'
 import {Result,RunnerProps,SceneSelect,TraceButtons,TraceHeader,TraceSource,usePlayback} from './traceUI'
@@ -19,20 +19,8 @@ type ViewProps={
 }
 
 function View({model,camera,rotate,choose,pause,only,showLines,focus,done,count,caption}:ViewProps){
-  const canvas=useRef<HTMLCanvasElement>(null)
-  const hits=useRef<ScreenFace[]>([])
+  const {canvas,hits}=useVolumeCanvas(model,camera,{assembly:true,done,focus,only,triangles:showLines},done>focus&&done>0)
   const drag=useRef<{x:number,y:number,cam:Camera,moved:boolean}|null>(null)
-  useLayoutEffect(()=>{
-    const c=canvas.current!
-    const draw=(progress:number)=>{
-      hits.current=paintVolume(c,model,camera,{assembly:true,done,focus,only,triangles:showLines,progress})
-    }
-    if(done>focus&&done>0)return animateVolume(c,model.faces.length,draw)
-    const observer=new ResizeObserver(()=>draw(1))
-    observer.observe(c)
-    draw(1)
-    return ()=>observer.disconnect()
-  },[model,camera,done,focus,only,showLines])
 
   return <div className="card assemblyView">
     <div className="assemblyCaption"><strong>{caption}</strong>

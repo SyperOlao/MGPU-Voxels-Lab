@@ -1,4 +1,5 @@
 import {height,range} from './model'
+import type {volumeGL} from './volumeGL'
 export type Point=[number,number,number]
 export type Quad={axis:number,sign:number,layer:number,mat:number,u:number,v:number,w:number,h:number,chunk:number,mask:number,blocked:number}
 export type Face={p:Point,axis:number,sign:number,mat:number,q:number,edges:number,chunk:number,hidden:boolean}
@@ -126,7 +127,7 @@ export type SliceDrawing={
  drawAxes:(ctx:CanvasRenderingContext2D,project:Project)=>void
 }
 export type ScreenFace={f:Face,x:number,y:number,ux:number,uy:number,vx:number,vy:number,depth:number}
-type DrawOptions={
+export type DrawOptions={
  progress?:number
  world?:boolean, gap?:number, mode?:number, done?:number, dirty?:number[], focus?:number,
  selected?:Point, only?:boolean, cut?:SliceDrawing, cell?:CellHighlight, assembly?:boolean, triangles?:boolean
@@ -137,7 +138,8 @@ export function pick(list:ScreenFace[],px:number,py:number){
   if(Math.abs(det)>.0001&&Math.abs((dx*vy-dy*vx)/det)<=1.0001&&Math.abs((ux*dy-uy*dx)/det)<=1.0001)return f
  }
 }
-export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,options:DrawOptions={}){
+export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,options:DrawOptions={},
+                            renderer?:ReturnType<typeof volumeGL>){
  const {progress=1}=options
  const {world=false,gap=0,mode=0,done=0,dirty=[],focus=-1,selected,only,cut,cell,assembly,triangles}=options
  const bounds=cut?.bounds??(cell&&model.extent)
@@ -199,10 +201,12 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
  ctx.lineJoin='round'
  let mark:ScreenFace|undefined
  const regions=['#5598ef','#8c82ef','#34bea8','#f1b055'],greens=['#79d452','#63c852','#8ed551','#6bce51']
+ const colors=new Map<string,string[]>()
+ const batch=renderer?.available()?renderer:undefined
  const drawFace=(t:ScreenFace)=>{
   t.x=cx+t.x*scale;t.y=cy+t.y*scale;t.ux*=scale;t.vx*=scale;t.uy*=scale;t.vy*=scale
   const {x,y,ux,uy,vx,vy,f}=t
-  const xx=[x-ux-vx,x+ux-vx,x+ux+vx,x-ux+vx],yy=[y-uy-vy,y+uy-vy,y+uy+vy,y-uy+vy]
+  if(!selected&&(Math.abs(x-w/2)>w/2+scale+4||Math.abs(y-h/2)>h/2+scale+4))return
   const hot=f.q===focus&&focus>=0
   let completed=f.q>=0&&f.q<done
   if(assembly&&completed&&progress<1){
@@ -224,23 +228,41 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
   const checked=progress>=.43&&side?.visible&&side.axis===f.axis&&side.sign===f.sign
   if(bounds)base=checked?'#69dfc3':inCell?'#ffdf9a':['','#c6d6fb','#f1c79d','#acb9d1'][f.mat]
   const shade=bounds?(f.axis===1?(f.sign>0?1:.73):f.axis===0?.79:.9):(f.axis===1?(f.sign>0?1.06:.58):f.axis===0?.73:.89)
-  const color=assembly&&hot?base:tint(base,shade)
+  const edges=world?(mode===1?15:0):(completed?f.edges:15)
+  const q=triangles&&completed?model.quads[f.q]:undefined
+  const [U,V]=uvAxes[f.axis]
+  const i=q?f.p[U]-q.u:0,j=q?f.p[V]-q.v:0
+  const width=q?.w??1,height=q?.h??1,flip=f.axis===0&&f.sign<0
+  if(batch&&!inCell){
+   // Equation of the whole quad's diagonal in this unit cell's coordinates.
+   const du=triangles?(flip?-1:1)/width:0,dv=triangles?-1/height:0
+   batch.face(t,base,assembly&&hot?1:shade,edges,hot,completed,du,dv,
+     triangles?du*i+dv*j+Number(flip):1)
+   return
+  }
+  // An animated cell border has to sit between the far and near faces.
+  batch?.flush(ctx,r)
+  const xx=[x-ux-vx,x+ux-vx,x+ux+vx,x-ux+vx],yy=[y-uy-vy,y+uy-vy,y+uy+vy,y-uy+vy]
+  let tones=colors.get(base)
+  if(!tones){tones=[];colors.set(base,tones)}
+  const color=assembly&&hot?base:(tones[f.axis*2+Number(f.sign>0)]??=tint(base,shade))
   ctx.beginPath();ctx.moveTo(xx[0],yy[0]);for(let k=1;k<4;k++)ctx.lineTo(xx[k],yy[k]);ctx.closePath()
   ctx.fillStyle=ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fill()
   // Split each unit square before merging and the entire rectangle afterwards.
-  // Clip each segment so that nearer voxels still occlude the triangle edges.
+  // Intersect the diagonal with this cell in UV space. Avoid a canvas clip
+  // and a full graphics state save/restore for every visible voxel.
   if(triangles){
-   const q=model.quads[f.q], [U,V]=uvAxes[f.axis]
-   const i=completed?f.p[U]-q.u:0,j=completed?f.p[V]-q.v:0
-   const width=completed?q.w:1,height=completed?q.h:1
-   const flip=f.axis===0&&f.sign<0
-   const a=flip?width:0,b=flip?0:width
-   ctx.save();ctx.clip();ctx.beginPath()
-   ctx.moveTo(xx[0]+2*((a-i)*ux-j*vx),yy[0]+2*((a-i)*uy-j*vy))
-   ctx.lineTo(xx[0]+2*((b-i)*ux+(height-j)*vx),yy[0]+2*((b-i)*uy+(height-j)*vy))
-   ctx.strokeStyle=hot?'#17324cb3':'#2b476580';ctx.lineWidth=1;ctx.stroke();ctx.restore()
+   const col=flip?width-1-i:i
+   const start=Math.max(col/width,j/height),end=Math.min((col+1)/width,(j+1)/height)
+   if(end>start){
+    const u0=2*((flip?1-start:start)*width-i),v0=2*(start*height-j)
+    const u1=2*((flip?1-end:end)*width-i),v1=2*(end*height-j)
+    ctx.beginPath()
+    ctx.moveTo(xx[0]+u0*ux+v0*vx,yy[0]+u0*uy+v0*vy)
+    ctx.lineTo(xx[0]+u1*ux+v1*vx,yy[0]+u1*uy+v1*vy)
+    ctx.strokeStyle=hot?'#17324cb3':'#2b476580';ctx.lineWidth=1;ctx.stroke()
+   }
   }
-  const edges=world?(mode===1?15:0):(completed?f.edges:15)
   if(edges){
    ctx.strokeStyle=hot?(assembly&&completed?'#006453':'#94410c'):world?'#19346155':completed?'#1a375ecc':'#1c406b73'
    ctx.lineWidth=hot?2:world?.7:completed?1.4:.75
@@ -262,6 +284,7 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
   if(selected&&selected.every((a,k)=>a===f.p[k]))mark=t
  }
  screen.sort(byDepth).forEach(drawFace)
+ batch?.flush(ctx,r)
  if(cut){
   const project:Project=([x,y,z])=>{
    const pt=[x-offset,y,z-offset]
@@ -272,6 +295,7 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
    drawFace(t)
    screen.push(t) // Picking follows the same back-to-front order.
   }
+  batch?.flush(ctx,r)
   cut.drawAxes(ctx,project)
  }
  if(world){

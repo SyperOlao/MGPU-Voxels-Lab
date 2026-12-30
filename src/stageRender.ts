@@ -30,16 +30,30 @@ export function stageProjection(mesh:StageMesh,cam:Orbit,w:number,h:number,fit:b
   const scale=cam.z*Math.min((fit?.91:.87)*w/span(X),(fit?.89:.82)*h/height)
   const cx=w*(.5+cam.panX)-scale*dot(center,X),cy=h*(.5+cam.panY)-scale*midY
   const edge=Math.min(.14,.55/scale)
-  return {X,Y,D,scale,cx,cy,edge,centerDepth:dot(center,D),depthSpan:span(D)}
+  const project=(point:Point):[number,number]=>[cx+scale*dot(point,X),cy+scale*dot(point,Y)]
+  return {X,Y,D,scale,cx,cy,edge,project,centerDepth:dot(center,D),depthSpan:span(D)}
+}
+
+type Projection=ReturnType<typeof stageProjection>
+type Passes={accept:(face:StageFace)=>boolean,deferWater:boolean}
+
+// For a GPU frame only the clicked pixel needs a CPU depth/owner buffer.
+// Translate the original projection without refitting it to the 1x1 target.
+export function pickStagePixel(mesh:StageMesh,view:Projection,x:number,y:number){
+  const pixel={...view,cx:view.cx-Math.floor(x),cy:view.cy-Math.floor(y)}
+  return rasterize(mesh,pixel,0,1,1,new Uint8ClampedArray(4),new Float32Array(1),new Int32Array(1)).pick(0,0)
 }
 
 // The software path also supplies depth and picking for the interactive lessons.
 export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:number,pixels:Uint8ClampedArray,
-                            depth=new Float32Array(w*h),owner=new Int32Array(w*h),fit=false,
-                            passes?:{accept:(face:StageFace)=>boolean,deferWater:boolean}){
+                            depth=new Float32Array(w*h),owner=new Int32Array(w*h),fit=false,passes?:Passes){
+  return rasterize(mesh,stageProjection(mesh,cam,w,h,fit),mode,w,h,pixels,depth,owner,passes)
+}
+
+function rasterize(mesh:StageMesh,view:Projection,mode:number,w:number,h:number,pixels:Uint8ClampedArray,
+                   depth:Float32Array,owner:Int32Array,passes?:Passes){
   const {faces,liquid,world:{atlas}}=mesh
-  const {X,Y,D,scale,cx,cy,edge}=stageProjection(mesh,cam,w,h,fit)
-  const project=(point:Point):[number,number]=>[cx+scale*dot(point,X),cy+scale*dot(point,Y)]
+  const {X,Y,D,scale,cx,cy,edge,project}=view
   pixels.fill(0)
   depth.fill(-Infinity)
   owner.fill(-1)
@@ -58,6 +72,7 @@ export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:numb
     const sx=cx+scale*(dot(p,X)+X[axis]*sign*.5),sy=cy+scale*(dot(p,Y)+Y[axis]*sign*.5)
     const startX=Math.max(0,Math.floor(sx-dx)),endX=Math.min(w,Math.ceil(sx+dx))
     const startY=Math.max(0,Math.floor(sy-dy)),endY=Math.min(h,Math.ceil(sy+dy))
+    if(startX>=endX||startY>=endY)return
     const base=dot(p,D)+D[axis]*sign*.5
     const tile=f.layer*4*tileSize*tileSize,color=regionColor(f.chunk)
     for(let y=startY;y<endY;y++){

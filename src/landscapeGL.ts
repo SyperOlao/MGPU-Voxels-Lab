@@ -1,3 +1,4 @@
+import {glProgram} from './glProgram'
 import {tileSize} from './stageRunner'
 import {regionColor,stageProjection,type Orbit} from './stageRender'
 import type {StageFace,StageMesh} from './stageMesh'
@@ -39,11 +40,16 @@ out vec4 color;
 void main(){
   ivec2 size = textureSize(tiles, 0).xy;
   ivec2 t = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);
-  vec4 texel = texelFetch(tiles, ivec3(t.x, size.y - 1 - t.y, int(layerLight.x)), 0);
+  int layer = int(layerLight.x);
+  bool highlight = layer < 0;
+  if (highlight) layer = -layer - 1;
+  vec4 texel = texelFetch(tiles, ivec3(t.x, size.y - 1 - t.y, layer), 0);
   if (texel.a == 0.0) discard;
   vec2 border = min(uv, 1.0 - uv);
   float shade = layerLight.y * (mode == 1 && min(border.x, border.y) < edge ? 0.54 : 1.0);
-  color = mode == 2 ? vec4(chunk * shade, 1.0) : vec4(texel.rgb * shade, texel.a);
+  vec3 base = mode == 2 ? chunk : texel.rgb;
+  if (highlight) base = vec3(225, 138, 29) / 255.0 + texel.rgb * vec3(0.16, 0.2, 0.14);
+  color = vec4(base * shade, mode == 2 ? 1.0 : texel.a);
 }`
 
 const stride=9
@@ -52,31 +58,16 @@ function pack(data:Float32Array,i:number,f:StageFace){
   let k=i*stride
   data[k++]=f.p[0];data[k++]=f.p[1];data[k++]=f.p[2]
   data[k++]=f.sign*(1+f.axis)
-  data[k++]=f.layer;data[k++]=f.light
+  data[k++]=f.highlight?-1-f.layer:f.layer;data[k++]=f.light
   data[k++]=color[0]/255;data[k++]=color[1]/255;data[k]=color[2]/255
 }
 
-// Only the overview needs colour alone. Weather, picking and the multi-GPU
-// lesson keep using CPU depth buffers without a synchronous GPU readback.
-export function landscapeGL(canvas:HTMLCanvasElement,mesh:StageMesh){
+// Weather and the multi-GPU lesson still use full CPU depth buffers.
+export function landscapeGL(canvas:HTMLCanvasElement,mesh:StageMesh,fit=true){
   const gl=canvas.getContext('webgl2',{antialias:false,failIfMajorPerformanceCaveat:true})
   if(!gl)return
-  const program=gl.createProgram()
+  const program=glProgram(gl,vertex,fragment)
   if(!program)return
-  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]] as const){
-    const shader=gl.createShader(type)
-    if(!shader){gl.deleteProgram(program);return}
-    gl.shaderSource(shader,source)
-    gl.compileShader(shader)
-    gl.attachShader(program,shader)
-    gl.deleteShader(shader)
-  }
-  gl.linkProgram(program)
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
-    console.warn(gl.getProgramInfoLog(program))
-    gl.deleteProgram(program)
-    return
-  }
   const texture=gl.createTexture(),solid=gl.createBuffer(),water=gl.createBuffer()
   const dispose=()=>{
     gl.useProgram(null)
@@ -117,7 +108,9 @@ export function landscapeGL(canvas:HTMLCanvasElement,mesh:StageMesh){
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)
   }
   const draw=(cam:Orbit,mode:number,w:number,h:number)=>{
-    const {X,Y,D,scale,cx,cy,edge,centerDepth,depthSpan}=stageProjection(mesh,cam,w,h,true)
+    if(gl.isContextLost())return
+    const projection=stageProjection(mesh,cam,w,h,fit)
+    const {X,Y,D,scale,cx,cy,edge,centerDepth,depthSpan}=projection
     const sx=2*scale/w,sy=-2*scale/h
     gl.viewport(0,0,w,h)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -129,7 +122,7 @@ export function landscapeGL(canvas:HTMLCanvasElement,mesh:StageMesh){
     gl.uniform1f(edgeId,edge)
     gl.bindBuffer(gl.ARRAY_BUFFER,solid)
     batch(count)
-    if(!mesh.liquid.length)return
+    if(!mesh.liquid.length)return projection
     const order=mesh.order(D)
     for(let i=0;i<order.length;i++)pack(sorted,i,mesh.liquid[order[i]])
     gl.bindBuffer(gl.ARRAY_BUFFER,water)
@@ -137,6 +130,7 @@ export function landscapeGL(canvas:HTMLCanvasElement,mesh:StageMesh){
     gl.enable(gl.BLEND)
     batch(order.length)
     gl.disable(gl.BLEND)
+    return projection
   }
   return {draw,dispose}
 }
