@@ -75,8 +75,8 @@
 .keys kbd{background:#edf3fa;border:1px solid #d8e3f2;border-bottom-width:2px;border-radius:6px;white-space:nowrap;padding:5px 8px;font:13px Consolas,monospace;color:#193555}
 .stream .tourSplit{grid-template-columns:1.2fr 1fr;align-items:center}
 .streamView,.streamControls{min-width:0}
-.stream svg,.profiler>svg{display:block;width:100%;max-width:100%;margin:12px 0}
-.stream svg g:hover{filter:brightness(.91)}
+.streamView>svg,.profiler>svg{display:block;width:100%;max-width:100%;margin:12px 0}
+.streamView>svg g:hover{filter:brightness(.91)}
 .streamControls .axis,.compute .axis,.profiler .axis{margin:17px 0;gap:14px}
 .axis b{min-width:26px;text-align:center}
 .streamControls .volStats{border-bottom:1px solid var(--border)}

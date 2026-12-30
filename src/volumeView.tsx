@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Boxes,RotateCcw,Plus,Minus,Undo2,Maximize2,Minimize2,ExternalLink} from 'lucide-react'
 import {Camera,Point,Face,ScreenFace,affected,buildVolume,chunkLabel,chunkOf,generateCells,lookup,materials,pack,paintVolume,pick} from './volume'
-import {Code} from './codeblock'
+import {ChunkLesson} from './chunkLesson'
 import {GreedyRunner} from './greedyRunner'
 import {BinaryWalk,CullingWalk} from './meshWalk'
 import {MeshAssembly} from './meshAssembly'
@@ -114,16 +114,6 @@ export function VolumeView({world=false,seed=17,startMode=3}:{world?:boolean,see
        select={setView} editFace={click} initial={view} openAssembly={i=>chooseMode(2,model.faces.find(f=>f.q===i))}/>
    </section>
  }
- const where=last?.point||pos
- const repaint=last&&last.before&&last.after
- type Segment=[string,number,number,number,number[],string,string[]]
- const segments:Segment[]=[
- ['Соседи',3,109,125,!last?[114,116,120,121,124,125]:repaint?[114,116,117]:[114,...(where?.[0]===15?[121]:where?.[0]===16?[120]:[]),...(where?.[2]===15?[125]:where?.[2]===16?[124]:[])],
- last?'При последней правке VoxelWorld пометил для перестроения '+dirty.length+' из 4 чанков. '+(repaint?'Оба блока непрозрачны, поэтому функция сразу возвращает true.':'Для каждой общей грани нужно проверить блок с другой стороны. Соседа по диагонали эти проверки пропускают.'):'Выбери «На стыке» или «В углу», затем «Перекрасить». Подсветка в SetBlock покажет, где прерывается проверка соседей.',last?dirty.map(c=>'dirty '+chunkLabel(c)):['dirty = 0']],
- ['Координаты',2,29,45,[31,32,43,44],pos?'Мировую позицию переводим в индекс чанка с округлением вниз. Чтобы получить локальную координату, вычитаем начало чанка.':'Нажми на блок в режиме «Выбрать». Здесь появятся координаты, по которым Locate находит его чанк.',pos?['X = '+(pos[0]-16),'chunk = '+chunkLabel(selected),'local X = '+pos[0]%16]:['size = 16']],
- ['Палитра',0,64,76,[70,71],'Количество типов в чанке '+chunkLabel(selected)+' определяет, сколько бит занимает один индекс. Воздух тоже считается. Память под индексы равна 4 096 × '+bits+' / 8 байт.', ['types = '+cellStats.types.size,'bits = '+bits,'bytes = '+bits*512]]
- ]
- const [title,source,from,to,active,text,values]=segments[codeTab]||segments[0]
  const comparison=[['Чанков','4'],['Блоков',fmt(model.solid)],['Граней',fmt(model.culling)],['Greedy',fmt(model.quads.length)]]
  return <section className={'volume card '+(full?'volFull':'')}>
  <div className="volTop"><div className="volTitle"><Boxes/><h2>Мир 2 × 2</h2></div>
@@ -160,8 +150,8 @@ export function VolumeView({world=false,seed=17,startMode=3}:{world?:boolean,see
  <div className="volFoot"><span>Зазор только для просмотра. Координаты и смежность сохраняются.</span>
  <SourceLink file="src/Voxels/VoxelWorld.cpp" lines="102-L126"/></div>
  <div className="liveSource panel">
- <div className="split"><h2>Что делает код</h2><div className="tabs">{segments.map(([t],i)=><button key={i} className={title===t?'on':''} onClick={()=>setCodeTab(i)}>{t}</button>)}</div></div>
- <div className="tourSplit"><div><p>{text}</p></div>
- <Code s={{source,from,to,active,title,text,values,phase:0}}/></div></div>
+ <ChunkLesson key={history.length+'/'+pos?.join()+'/'+last?.after} index={codeTab} select={setCodeTab}
+   pos={pos} types={cellStats.types} bits={bits} last={last}/>
+ </div>
  </section>
 }

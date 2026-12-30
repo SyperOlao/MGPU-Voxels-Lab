@@ -118,14 +118,18 @@ export function tint(color:string,factor:number){
  return 'rgb('+[16,8,0].map(n=>Math.round(Math.min(255,((rgb>>n)&255)*factor))).join(',')+')'
 }
 export type Camera={a:number,b:number,z:number}
+export type CellHighlight={point:Point,side?:{axis:number,sign:number,visible:boolean}}
+type Project=(p:Point)=>[number,number]
 export type SliceDrawing={
- bounds:Point
- draw:(ctx:CanvasRenderingContext2D,project:(p:Point)=>[number,number])=>void
+ bounds:Point,axis:number,slice:number,sign?:number
+ draw:(ctx:CanvasRenderingContext2D,project:Project,facing:number,progress:number)=>void
+ drawAxes:(ctx:CanvasRenderingContext2D,project:Project)=>void
 }
 export type ScreenFace={f:Face,x:number,y:number,ux:number,uy:number,vx:number,vy:number,depth:number}
 type DrawOptions={
+ progress?:number
  world?:boolean, gap?:number, mode?:number, done?:number, dirty?:number[], focus?:number,
- selected?:Point, only?:boolean, cut?:SliceDrawing, assembly?:boolean, triangles?:boolean
+ selected?:Point, only?:boolean, cut?:SliceDrawing, cell?:CellHighlight, assembly?:boolean, triangles?:boolean
 }
 export function pick(list:ScreenFace[],px:number,py:number){
  for(let k=list.length-1;k>=0;k--){
@@ -134,7 +138,9 @@ export function pick(list:ScreenFace[],px:number,py:number){
  }
 }
 export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,options:DrawOptions={}){
- const {world=false,gap=0,mode=0,done=0,dirty=[],focus=-1,selected,only,cut,assembly,triangles}=options
+ const {progress=1}=options
+ const {world=false,gap=0,mode=0,done=0,dirty=[],focus=-1,selected,only,cut,cell,assembly,triangles}=options
+ const bounds=cut?.bounds??(cell&&model.extent)
  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,Math.max(1.5,devicePixelRatio))
  if(!w||!h)return []
  if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
@@ -144,7 +150,9 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
  const X=[co,0,-si],Y=[si*up,-p,co*up],D=[si*p,up,co*p],offset=world?15.5:7.5
  const mult=(a:number[],b:number[])=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
  const active=model.quads[focus]
- const screen:ScreenFace[]=[]
+ const screen:ScreenFace[]=[],foreground:ScreenFace[]=[]
+ const facing=cut?D[cut.axis]:0
+ const plane=cut&&Math.abs(facing)>=.002&&(!cut.sign||cut.sign*facing>0)?cut:undefined
  let minY=Infinity,maxY=-Infinity,minX=Infinity,maxX=-Infinity
  for(const f of model.faces){
   if(f.hidden&&!gap||(!only&&D[f.axis]*f.sign<.002))continue
@@ -157,11 +165,15 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
   const rx=assembly?(Math.abs(X[u])+Math.abs(X[v]))/2:0
   const ry=assembly?(Math.abs(Y[u])+Math.abs(Y[v]))/2:0
   minX=Math.min(minX,x-rx);maxX=Math.max(maxX,x+rx);minY=Math.min(minY,y-ry);maxY=Math.max(maxY,y+ry)
-  screen.push({f,x,y,depth,ux:X[u]*.5,uy:Y[u]*.5,vx:X[v]*.5,vy:Y[v]*.5})
+  // The slice lies between voxel layers. Draw it after the far layer's
+  // exposed surface and before any geometry on the camera side.
+  const near=plane&&(f.p[plane.axis]>=plane.slice)===(facing>0)
+  const list=near?foreground:screen
+  list.push({f,x,y,depth,ux:X[u]*.5,uy:Y[u]*.5,vx:X[v]*.5,vy:Y[v]*.5})
  }
  if(!screen.length&&!cut){ctx.textAlign='center';ctx.fillStyle='#455a78';ctx.font='15px Arial';ctx.fillText('Нет видимых граней',w/2,h/2);return []}
- if(cut){
-  const [a,b,c]=cut.bounds
+ if(bounds){
+  const [a,b,c]=bounds
   for(const x of [0,a])for(const y of [0,b])for(const z of [0,c]){
    const point=[x-.5-offset,y-.5,z-.5-offset]
    const sx=mult(X,point),sy=mult(Y,point)
@@ -175,30 +187,44 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
   }
  }
  const scale=(assembly?Math.min(.78*w/(maxX-minX),.81*h/(maxY-minY)):
-  cut?Math.min((w-42)/(maxX-minX),(h-54)/(maxY-minY)):
+  bounds?Math.min((w-42)/(maxX-minX),(h-54)/(maxY-minY)):
   Math.min((w-32)/(Math.max(maxX-minX,n*.9)+1.8),(h-55)/(Math.max(maxY-minY,n*.5)+1.8)))*cam.z
- const cx=w/2-(minX+maxX)*scale/2,cy=h/2+(cut?-5:assembly?-3:5)-(minY+maxY)*scale/2
- if(!cut&&!only){
+ const cx=w/2-(minX+maxX)*scale/2,cy=h/2+(bounds?-5:assembly?-3:5)-(minY+maxY)*scale/2
+ if(!bounds&&!only){
   ctx.save();ctx.translate(w/2,assembly?h*.90:h-30);ctx.scale(1,.17)
   const shade=ctx.createRadialGradient(0,0,0,0,0,scale*n*.76)
   shade.addColorStop(0,'#28487538');shade.addColorStop(1,'#28487500');ctx.fillStyle=shade;ctx.fillRect(-w,-h,2*w,2*h);ctx.restore()
  }
- screen.sort((a,b)=>a.depth-b.depth)
+ const byDepth=(a:ScreenFace,b:ScreenFace)=>a.depth-b.depth
  ctx.lineJoin='round'
  let mark:ScreenFace|undefined
  const regions=['#5598ef','#8c82ef','#34bea8','#f1b055'],greens=['#79d452','#63c852','#8ed551','#6bce51']
- for(const t of screen){
+ const drawFace=(t:ScreenFace)=>{
   t.x=cx+t.x*scale;t.y=cy+t.y*scale;t.ux*=scale;t.vx*=scale;t.uy*=scale;t.vy*=scale
   const {x,y,ux,uy,vx,vy,f}=t
   const xx=[x-ux-vx,x+ux-vx,x+ux+vx,x-ux+vx],yy=[y-uy-vy,y+uy-vy,y+uy+vy,y-uy+vy]
-  const completed=f.q>=0&&f.q<done,hot=f.q===focus&&focus>=0
+  const hot=f.q===focus&&focus>=0
+  let completed=f.q>=0&&f.q<done
+  if(assembly&&completed&&progress<1){
+   if(hot){
+    const [u,v]=uvAxes[f.axis]
+    const position=(f.p[v]-active.v)*active.w+f.p[u]-active.u
+    completed=progress>=(position+.55)/(active.w*active.h)
+   }else if(!active)completed=f.q<Math.floor(progress*done)
+  }
   let base=world&&mode===2?regions[f.chunk]:palette[f.mat]
   if(world&&mode!==2&&f.mat===1)base=greens[(f.p[0]*19+f.p[2]*7+f.p[1])%4]
   if(world&&dirty.includes(f.chunk))base=dirty[0]===f.chunk?'#4398ff':'#ffb341'
   if(f.hidden)base='#91a5bd'
   if(assembly)base=completed?'#76d6c3':'#c8d8f1'
   if(hot)base=assembly&&completed?'#32c5a5':'#ffbf56'
-  const color=assembly&&hot?base:cut?tint(['','#c6d6fb','#f1c79d','#acb9d1'][f.mat],f.axis===1?(f.sign>0?1:.73):f.axis===0?.79:.9):tint(base,f.axis===1?(f.sign>0?1.06:.58):f.axis===0?.73:.89)
+  // Highlight the actual surface in depth order. A buried cell has no faces here.
+  const inCell=cell&&cell.point.every((v,i)=>v===f.p[i])
+  const side=inCell?cell.side:undefined
+  const checked=progress>=.43&&side?.visible&&side.axis===f.axis&&side.sign===f.sign
+  if(bounds)base=checked?'#69dfc3':inCell?'#ffdf9a':['','#c6d6fb','#f1c79d','#acb9d1'][f.mat]
+  const shade=bounds?(f.axis===1?(f.sign>0?1:.73):f.axis===0?.79:.9):(f.axis===1?(f.sign>0?1.06:.58):f.axis===0?.73:.89)
+  const color=assembly&&hot?base:tint(base,shade)
   ctx.beginPath();ctx.moveTo(xx[0],yy[0]);for(let k=1;k<4;k++)ctx.lineTo(xx[k],yy[k]);ctx.closePath()
   ctx.fillStyle=ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fill()
   // Split each unit square before merging and the entire rectangle afterwards.
@@ -216,39 +242,38 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
   }
   const edges=world?(mode===1?15:0):(completed?f.edges:15)
   if(edges){
-   ctx.strokeStyle=hot?(assembly&&completed?'#006453':'#94410c'):world?'#19346155':completed?'#1a375ecc':'#1c406b73';ctx.lineWidth=hot?2:world?.7:completed?1.4:.75
+   ctx.strokeStyle=hot?(assembly&&completed?'#006453':'#94410c'):world?'#19346155':completed?'#1a375ecc':'#1c406b73'
+   ctx.lineWidth=hot?2:world?.7:completed?1.4:.75
+   if(inCell){ctx.strokeStyle=checked?'#007968':'#ba720a';ctx.lineWidth=1.6}
    ctx.beginPath()
    for(let j=0;j<4;j++)if(edges&(1<<j)){ctx.moveTo(xx[j],yy[j]);ctx.lineTo(xx[(j+1)%4],yy[(j+1)%4])}
    ctx.stroke()
   }
+  // Mark the shared edge on each exposed face, never a polygon through its neighbour.
+  if(side&&side.axis!==f.axis){
+   const [u]=uvAxes[f.axis]
+   // Corners run from (−u,−v) to (+u,−v), (+u,+v), (−u,+v).
+   const j=side.axis===u?(side.sign>0?1:3):(side.sign>0?2:0)
+   const next=(j+1)%4
+   ctx.beginPath();ctx.moveTo(xx[j],yy[j])
+   ctx.lineTo(xx[j]+(xx[next]-xx[j])*progress,yy[j]+(yy[next]-yy[j])*progress)
+   ctx.strokeStyle=side.visible?'#007968':'#d13b39';ctx.lineWidth=3;ctx.stroke()
+  }
   if(selected&&selected.every((a,k)=>a===f.p[k]))mark=t
  }
- // A checkerboard or a bridge can hide an entire selected region. Trace its
- // projected boundary through the foreground without changing picking order.
- if(assembly&&active&&!only){
-  const {axis,sign,layer,u,v,w:width,h:height}=active
-  const [U,V]=uvAxes[axis]
-  const project=(du:number,dv:number):[number,number]=>{
-   const point=[0,0,0]
-   point[axis]=layer+sign*.5
-   point[U]=u+du-.5
-   point[V]=v+dv-.5
-   point[0]-=offset;point[2]-=offset
-   return [cx+scale*mult(X,point),cy+scale*mult(Y,point)]
+ screen.sort(byDepth).forEach(drawFace)
+ if(cut){
+  const project:Project=([x,y,z])=>{
+   const pt=[x-offset,y,z-offset]
+   return [cx+scale*mult(X,pt),cy+scale*mult(Y,pt)]
   }
-  if(pick(screen,...project(width/2,height/2))?.q!==focus){
-   ctx.save();ctx.beginPath()
-   ctx.moveTo(...project(0,0));ctx.lineTo(...project(width,0))
-   ctx.lineTo(...project(width,height));ctx.lineTo(...project(0,height));ctx.closePath()
-   ctx.lineWidth=2;ctx.strokeStyle=focus<done?'#006453':'#94410c'
-   ctx.fillStyle=focus<done?'#32c5a577':'#ffbf5677'
-   ctx.setLineDash([4,3]);ctx.fill();ctx.stroke();ctx.restore()
+  if(plane)plane.draw(ctx,project,Math.sign(facing),progress)
+  for(const t of foreground.sort(byDepth)){
+   drawFace(t)
+   screen.push(t) // Picking follows the same back-to-front order.
   }
+  cut.drawAxes(ctx,project)
  }
- if(cut)cut.draw(ctx,([x,y,z])=>{
-  const pt=[x-offset,y,z-offset]
-  return [cx+scale*mult(X,pt),cy+scale*mult(Y,pt)]
- })
  if(world){
   for(const c of range(4)){
    const a=(c%2-.5)*(16+gap),b=((c>>1)-.5)*(16+gap)

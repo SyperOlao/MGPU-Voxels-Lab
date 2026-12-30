@@ -1,7 +1,11 @@
-import React,{useEffect,useState,useMemo} from 'react'
+import {useAutoStep} from './stepMotion'
+import React,{useState,useMemo} from 'react'
 import {Play,Pause,StepForward,StepBack,RotateCcw} from 'lucide-react'
 import {Scene} from './scene'
 import {GreedyRunner} from './greedyRunner'
+import {QueueDetail,HeightDetail,RayDetail} from './labDetails'
+import {LessonView} from './lessonView'
+import {passFrame} from './frameLesson'
 import {maskPreset} from './traceSteps'
 import {buildVolume,pack} from './volume'
 import {range,trace,nodeHeight,height} from './model'
@@ -10,14 +14,9 @@ function usePlayback(end:number,initial=0){
  const [step,go]=useState(initial),[playing,start]=useState(false)
  const index=Math.min(end,step)
  function jump(i:number){start(false);go(Math.max(0,Math.min(end,i)))}
- useEffect(()=>{
-  if(!playing)return
-  if(step>=end){start(false);return}
-  const tick=setTimeout(()=>go(step+1),650)
-  return ()=>clearTimeout(tick)
- },[step,playing,end])
+ const motion=useAutoStep(playing,index,end,1650,()=>go(index+1),()=>start(false))
  const controls=<div className="transport"><button className="icon" title="В начало" aria-label="В начало" onClick={()=>jump(0)}><RotateCcw/></button><button className="icon" title="Назад" aria-label="Назад" disabled={!index} onClick={()=>jump(index-1)}><StepBack/></button><button className="primary" aria-label={playing?'Пауза':'Запуск'} disabled={!end} onClick={()=>{if(index===end)go(0);start(!playing)}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button><button className="icon" aria-label="Шаг" title="Шаг" disabled={index>=end} onClick={()=>jump(index+1)}><StepForward/></button><input type="range" min={0} max={end} aria-label="Шаг алгоритма" value={index} onChange={e=>jump(+e.target.value)}/><b>{index} / {end}</b></div>
- return {index,jump,controls}
+ return {index,jump,controls,motion}
 }
 function Slider({name,min,max,value,change}:{name:string,min:number,max:number,value:number,change:(v:number)=>void}){
  return <label className="slider"><span>{name}</span><input aria-label={name} type="range" min={min} max={max} value={value} onChange={e=>change(+e.target.value)}/><b>{value}</b></label>
@@ -58,9 +57,9 @@ function Chunks(){
  const list=[[cx,cz]]
  if(x===-1||x===0)list.push([-1-cx,cz])
  if(z===-1||z===0)list.push([cx,-1-cz])
- const {index,jump,controls}=usePlayback(list.length)
+ const {index,jump,controls,motion}=usePlayback(list.length)
  const update=(f:(n:number)=>void)=>(n:number)=>{jump(0);f(n)}
- return <div className="card panel"><div className="lab chunks"><div><div className="chunkgrid">{range(4).map(n=>{
+ return <div {...motion} className="card panel"><div className="lab chunks"><div><div className="chunkgrid">{range(4).map(n=>{
  const a=n%2-1,b=Math.floor(n/2)-1,i=list.findIndex(([u,v])=>a===u&&b===v)
  return <div key={n} className={'zone '+(i<0?'':i<index?'clean':i===0?'target':'dirty')}><strong>{a}, 0, {b}</strong>{range(256).map(k=>{
  const px=a*16+k%16,pz=b*16+Math.floor(k/16)
@@ -69,41 +68,45 @@ function Chunks(){
  <div className="readout"><h2>SetBlock · срез XZ</h2><Slider name="X" min={-16} max={15} value={x} change={update(setX)}/><Slider name="Y" min={0} max={15} value={y} change={update(setY)}/><Slider name="Z" min={-16} max={15} value={z} change={update(setZ)}/>
  {data('Чанк',[cx,0,cz].join(', '))}{data('Локальная ячейка',[lx,y,lz].join(', '))}{data('Чанков в очереди',list.length-index)}
  <code className="cmd">{list.slice(index).map(([a,b])=>'('+a+', 0, '+b+')').join(' · ')||'Очередь пуста'}</code>
- <p>Синий чанк содержит изменённый блок. Оранжевым отмечены соседи по грани. Каждый шаг моделирует передачу одного чанка в очередь заданий CPU. Зелёный означает, что задание назначено. По Y в этом мире только один слой.</p></div></div></div>
+ <p>Синий чанк содержит изменённый блок. Оранжевым отмечены соседи по грани. Каждый шаг моделирует передачу одного чанка в очередь заданий CPU. Зелёный означает, что задание назначено. По Y в этом мире только один слой.</p></div></div><div className="labDetail"><QueueDetail {...{list,x,y,z,index,jump}}/></div></div>
 }
 function Terrain({seed,setSeed}:Props){
  const [x,X]=useState(-3),[z,Z]=useState(6)
  const i=Math.floor(x/10),j=Math.floor(z/10),u=x-i*10,v=z-j*10
  const nodes=range(4).map(k=>nodeHeight(i+k%2,j+Math.floor(k/2),seed))
  const row0=(nodes[0]*(10-u)+nodes[1]*u)/10,row1=(nodes[2]*(10-u)+nodes[3]*u)/10
- const {index,jump,controls}=usePlayback(3,3)
- return <><Scene seed={seed} setSeed={n=>{setSeed(n);jump(0)}}/><section className="card panel"><div className="lab"><div>
+ const {index,jump,controls,motion}=usePlayback(3,3)
+ return <><Scene seed={seed} setSeed={n=>{setSeed(n);jump(0)}}/><section {...motion} className="card panel"><div className="lab"><div>
  <div className="surface" style={{background:'linear-gradient(140deg, #d6ecff, #bcecdf)'}}>
  {range(100).map(k=>{const a=i*10+k%10,b=j*10+Math.floor(k/10),h=height(a,b,seed);return <button key={k} style={{background:'hsl('+(206-(h-3)*6)+' 63% '+(94-(h-3)*4)+'%)'}} title={'X '+a+', Z '+b} disabled={a< -16||a>15||b< -16||b>15} className={a===x&&b===z?'picked':''} onClick={()=>{X(a);Z(b);jump(0)}}>{h}</button>})}
  {nodes.map((h,k)=><strong key={k} style={{left:k%2*100+'%',top:Math.floor(k/2)*100+'%'}}>{h}</strong>)}</div>{controls}</div>
  <div className="readout"><h2>{['Высоты четырёх узлов','Интерполяция по X','Интерполяция по Z','Заполнение столбца'][index]}</h2><Slider name="X" min={-16} max={15} value={x} change={X}/><Slider name="Z" min={-16} max={15} value={z} change={Z}/>
  {data('Смещение (u, v)',u+', '+v)}{data('Высоты рядов',index>=1?row0+' и '+row1:'—')}{data('До округления',index>=2?((row0*(10-v)+row1*v)/10).toFixed(2):'—')}{data('Height',index>=3?height(x,z,seed):'—')}
- <code className="cmd">{['NodeHeight(ix, iz, '+seed+')','row = (h₀ × '+(10-u)+' + h₁ × '+u+') / 10','h = ('+row0+' × '+(10-v)+' + '+row1+' × '+v+') / 10','0 ≤ y < '+height(x,z,seed)][index]}</code><p>Карта показывает ячейки между узлами с шагом 10. Серые числа находятся за границей мира. Выбери столбец и пройди расчёт по шагам.</p></div></div></section></>
+ <code className="cmd">{['NodeHeight(ix, iz, '+seed+')','row = (h₀ × '+(10-u)+' + h₁ × '+u+') / 10','h = ('+row0+' × '+(10-v)+' + '+row1+' × '+v+') / 10','0 ≤ y < '+height(x,z,seed)][index]}</code><p>Карта показывает ячейки между узлами с шагом 10. Серые числа находятся за границей мира. Выбери столбец и пройди расчёт по шагам.</p></div></div><div className="labDetail"><HeightDetail {...{x,z,seed,index,jump}}/></div></section></>
 }
 function rayMap(){return range(9).map((y)=>range(14).map(x=>+(x===10&&y>=1&&y<=6||x===6&&y>5||y===0&&x>3&&x<8||y===7&&x>=9||x===3&&y===2)))}
 function Ray(){
  const [slope,setSlope]=useState(-20),[grid,set]=useState(rayMap)
- const path=trace(grid,slope/100),{index,jump,controls}=usePlayback(path.length-1,4),cur=path[index],last=path[path.length-1]
+ const path=trace(grid,slope/100),{index,jump,controls,motion}=usePlayback(path.length-1,4),cur=path[index],last=path[path.length-1]
  const mutate=(x:number,y:number)=>{set(grid.map((r,j)=>r.map((v,i)=>i===x&&j===y?1-v:v)));jump(0)}
- const t=Math.min(cur.tx,cur.ty),position=(n:number)=>[n%14,Math.floor(n/14)].join(', ')
- return <div className="card panel"><div className="lab"><div><div className="board ray">
+ const t=cur.hit?(index?Math.min(path[index-1].tx,path[index-1].ty):0):Math.min(cur.tx,cur.ty),position=(n:number)=>[n%14,Math.floor(n/14)].join(', ')
+ return <div {...motion} className="card panel"><div className="lab"><div><div className="board ray">
  {grid.map((row,y)=>row.map((v,x)=>{const a=path.findIndex(p=>p.x===x&&p.y===y)
  return <button key={y*14+x} aria-label={'Блок '+x+', '+y} onClick={()=>mutate(x,y)} className={a===index&&cur.hit?'hit':v?'solid':a>=0&&a<=index?'track':''}>{a>=0&&a<=index?a+1:''}</button>}))}
- <svg viewBox="0 0 140 90"><line x1="5" y1="45" x2={5+10*t} y2={45+slope/10*t} stroke="#ee7b26" strokeWidth="1.1"/><circle cx="5" cy="45" r="2" fill="#ee7b26"/></svg>
+ <svg viewBox="0 0 140 90"><path data-draw="" data-motion="0.08 0.77" d={'M5 45L'+(5+10*t)+' '+(45+slope/10*t)} stroke="#ee7b26" strokeWidth="1.1"/><circle cx="5" cy="45" r="2" fill="#ee7b26"/><circle data-motion="0.08 0.77" cx={5+10*t} cy={45+slope/10*t} r="1.6" fill="#ee7b26"/></svg>
  </div>{controls}<div className="flex"><button className="secondary" onClick={()=>{set(rayMap());setSlope(-20);jump(0)}}>Сбросить</button><button className="secondary" onClick={()=>jump(path.length-1)}>До конца</button></div></div>
  <div className="readout"><h2>TraceGrid · DDA</h2><Slider name="ΔZ / ΔX, %" min={-100} max={100} value={slope} change={s=>{setSlope(s);jump(0)}}/>
  {data('Ячейка X, Z',cur.x+', '+cur.y)}{data('nextX / nextZ',cur.tx.toFixed(2)+' / '+(isFinite(cur.ty)?cur.ty.toFixed(2):'∞'))}{data('Состояние',cur.hit?'Попадание':cur===last?'Выход из мира':'Воздух')}{data('placement',cur.hit&&cur.prev>=0?position(cur.prev):'—')}
  <p>Нажимай на клетки, чтобы добавлять и удалять блоки. Тёмные блоки твёрдые. Оранжевый луч проходит через пустые ячейки до первого попадания.</p>
- {cur.hit&&<div className="flex"><button className="secondary" onClick={()=>mutate(cur.x,cur.y)}>Убрать блок</button><button className="secondary" disabled={cur.prev<0} onClick={()=>mutate(cur.prev%14,Math.floor(cur.prev/14))}>Поставить</button></div>}</div></div></div>
+ {cur.hit&&<div className="flex"><button className="secondary" onClick={()=>mutate(cur.x,cur.y)}>Убрать блок</button><button className="secondary" disabled={cur.prev<0} onClick={()=>mutate(cur.prev%14,Math.floor(cur.prev/14))}>Поставить</button></div>}</div></div><div className="labDetail"><RayDetail {...{path,index,jump}}/></div></div>
 }
 function Render(props:Props){
- const {index,jump,controls}=usePlayback(3)
- return <><div className="card panel"><div className="flow passes">{['Тени','Нормали и SSAO','Основной проход','Вывод'].map((name,i)=><button key={i} className={index===i?'on':''} onClick={()=>jump(i)}>{name}<small>{['RecordShadow','RecordNormals + SSAO','RecordMain','RecordOutput'][i]}</small></button>)}</div>{controls}<p>{['Карта глубины для источника света. В модели оттенок показывает относительную глубину видимых граней.','Цвет кодирует ориентацию поверхности. Затемнение у соседних блоков иллюстрирует окклюзию.','Цвет, тени и материалы собираются в промежуточную текстуру. Проверь видимость слоя Opaque и режим сетки.','Полноэкранный quad выводит текстуру на back buffer. После перехода в PRESENT композиция должна совпадать с основным проходом.'][index]}</p></div><Scene {...props} pass={index}/><p className="caption">Упрощённая модель проходов на Canvas. Значения буферов и длительность кадра с GPU не считываются.</p></>
+ const {index,jump,controls,motion}=usePlayback(4)
+ return <div {...motion} style={{display:"contents"}}><div className="card panel">
+ <div className="flow passes">{['Тени','Нормали','SSAO','Основной проход','Вывод'].map((name,i)=><button key={i} className={index===i?'on':''} onClick={()=>jump(i)}>{name}<small>{['RecordShadow','RecordNormals','ComputeSsao','RecordMain','RecordOutput'][i]}</small></button>)}</div>
+ {controls}</div><Scene {...props} pass={index}/>
+ <div className="card panel"><LessonView step={passFrame(index,jump)}/></div>
+ <p className="caption">На Canvas глубина зависит от ракурса модели. Для иллюстрации SSAO затемнение оценивается по соседним блокам. Настоящие буферы GPU здесь не считываются.</p></div>
 }
 export function Lab({page,...props}:Props&{page:number}){
  return page===5?<EditableSlice/>:page===6?<Chunks/>:page===7?<Terrain {...props}/>:page===8?<Ray/>:<Render {...props}/>

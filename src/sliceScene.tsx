@@ -1,23 +1,24 @@
 import {useEffect,useRef,useState} from 'react'
+import {animateVolume} from './motionScene'
 import {Minus,Plus,RotateCcw} from 'lucide-react'
-import {axes,Camera,Face,paintVolume,pick,Point,ScreenFace,SliceDrawing,uvAxes,Volume} from './volume'
+import {axes,Camera,CellHighlight,Face,paintVolume,pick,Point,ScreenFace,SliceDrawing,uvAxes,Volume} from './volume'
 import type {Frame,Region,Slice} from './greedyTrace'
 
-type Props = {
-  model:Volume, extent:Point, target:Slice, frame:Frame, completed:Region[],
-  u:number, v:number, selectFace:(f:Face)=>void, manual?:boolean
+type SliceOverlay = {
+  extent:Point, target:Slice, frame:Frame, completed:Region[], u:number, v:number, sign?:number
 }
+type Props = SliceOverlay & {model:Volume,selectFace:(f:Face)=>void,manual?:boolean}
 const home:Camera={a:Math.PI/4,b:Math.PI/6,z:1}
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x))
 
-export function overlay({extent,target,frame,completed,u,v}:Props):SliceDrawing {
+export function overlay({extent,target,frame,completed,u,v,sign}:SliceOverlay):SliceDrawing {
   const {axis,slice}=target
   const [U,V]=uvAxes[axis]
   const bounds:Point=[...extent]
   bounds[axis]=Math.max(bounds[axis],slice)
   bounds[U]=Math.max(bounds[U],u+1)
   bounds[V]=Math.max(bounds[V],v+1)
-  return {bounds,draw(ctx,project){
+  return {bounds,axis,slice,sign,draw(ctx,project,facing,progress){
     const at=(i:number,j:number)=>{
       const p:Point=[0,0,0]
       p[axis]=slice-.5
@@ -42,15 +43,28 @@ export function overlay({extent,target,frame,completed,u,v}:Props):SliceDrawing 
     ctx.setLineDash([5,4])
     rect(0,0,bounds[U],bounds[V],'#8a6bf32b','#8264de',1.6)
     ctx.setLineDash([])
-    for (const q of completed) rect(q.u,q.v,q.w,q.h,'#3555e226','#3154dc',2)
-    if (frame.key&&frame.line<219) rect(frame.u,frame.v,frame.w,frame.h,'#20caba66','#057b78',2.4)
+    if(frame.line===197&&progress<1){
+      const row=bounds[V]*progress
+      rect(0,row,bounds[U],.08,'#f5a436','#ce7c14',1)
+    }
+    for (const q of completed) if(q.key*facing>0){
+      const factor=frame.line===219&&q===completed.at(-1)?progress:1
+      rect(q.u,q.v,q.w*factor,q.h,'#3555e226','#3154dc',2)
+    }
+    if (frame.key*facing>0&&frame.line<219){
+      const w=frame.line===207?1+(frame.w-1)*progress:frame.w
+      const h=frame.line===217?1+(frame.h-1)*progress:frame.h
+      rect(frame.u,frame.v,w,h,'#20caba66','#057b78',2.4)
+    }
     const [x,y]=at(u+.5,v+.5)
     ctx.beginPath()
-    ctx.arc(x,y,3.8,0,Math.PI*2)
+    ctx.arc(x,y,3.8+3*Math.sin(progress*Math.PI),0,Math.PI*2)
     ctx.fillStyle='#182e5d';ctx.fill()
     ctx.lineWidth=1.5;ctx.strokeStyle='white';ctx.stroke()
-
-    // Project the basis with the very same camera as the chunk.
+    ctx.restore()
+  },drawAxes(ctx,project){
+    // The orientation guide stays above the model, independent of slice visibility.
+    ctx.save()
     const [ox,oy]=project([0,0,0])
     const vectors=axes.map((_,i)=>{
       const e:Point=[0,0,0];e[i]=1
@@ -59,7 +73,7 @@ export function overlay({extent,target,frame,completed,u,v}:Props):SliceDrawing 
     })
     const scale=22/Math.max(...vectors.map(([x,y])=>Math.hypot(x,y)))
     ctx.translate(43,ctx.canvas.clientHeight-42)
-    ctx.strokeStyle='#6379a8';ctx.fillStyle='#465f91'
+    ctx.lineWidth=1.5;ctx.strokeStyle='#6379a8';ctx.fillStyle='#465f91'
     ctx.font='12px Consolas, monospace';ctx.textAlign='center';ctx.textBaseline='middle'
     vectors.forEach(([dx,dy],i)=>{
       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(dx*scale,dy*scale);ctx.stroke()
@@ -82,8 +96,8 @@ export function SliceScene(props:Props){
   </section>
 }
 
-export function SceneCanvas({model,selectFace,cut,done=0,focus=-1,initial=home}:{
-  model:Volume,selectFace:(f:Face)=>void,cut?:SliceDrawing,done?:number,focus?:number,initial?:Camera
+export function SceneCanvas({model,selectFace,cut,cell,done=0,focus=-1,initial=home}:{
+  model:Volume,selectFace:(f:Face)=>void,cut?:SliceDrawing,cell?:CellHighlight,done?:number,focus?:number,initial?:Camera
 }){
   const [camera,setCamera]=useState(initial)
   const canvas=useRef<HTMLCanvasElement>(null)
@@ -92,12 +106,10 @@ export function SceneCanvas({model,selectFace,cut,done=0,focus=-1,initial=home}:
   const zoom=(d:number)=>setCamera(c=>({...c,z:clamp(c.z+d,.5,3)}))
   useEffect(()=>{
     const c=canvas.current!
-    const draw=()=>{hits.current=paintVolume(c,model,camera,{cut,done,focus})}
-    const observer=new ResizeObserver(draw)
-    observer.observe(c)
-    draw()
-    return ()=>observer.disconnect()
-  },[cut,camera,model,done,focus])
+    return animateVolume(c,model.faces.length,progress=>{
+      hits.current=paintVolume(c,model,camera,{cut,cell,done,focus,progress})
+    })
+  },[cut,cell,camera,model,done,focus])
   return     <div className="sliceCanvas">
       <canvas ref={canvas} tabIndex={0} aria-label="Чанк в 3D. Потяни для поворота или выбери грань для разбора."
         onPointerDown={e=>{
@@ -127,6 +139,7 @@ export function SceneCanvas({model,selectFace,cut,done=0,focus=-1,initial=home}:
           setCamera({a:a+(e.key==='ArrowRight'?.2:e.key==='ArrowLeft'?-.2:0),
             b:clamp(b+(e.key==='ArrowUp'?.2:e.key==='ArrowDown'?-.2:0),-1.55,1.55),z})
         }}/>
+      {camera.b<0&&<span className="volFloat">Вид снизу</span>}
       <div className="volZoom">
         <button title="Приблизить" onClick={()=>zoom(.2)}><Plus/></button>
         <button title="Отдалить" onClick={()=>zoom(-.2)}><Minus/></button>

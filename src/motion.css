@@ -1,0 +1,28 @@
+.lessonCode pre { position:relative; overflow-anchor:none }
+.lessonCode[data-motion-state]:not([data-motion-state=done]) .activeSrc { border-left-color:#58e5ce; background:#174869 }
+.lessonCode[data-motion-state]:not([data-motion-state=done]) .activeSrc i { color:#91f5dd }
+.stepMotion { display:flex; flex:none; flex-wrap:wrap; align-items:center; gap:3px 8px; background:#182942; padding:4px 10px; min-height:36px; border-bottom:1px solid #2a405e; color:#b3caeb; font-size:12px; font-variant-numeric:tabular-nums; container-type:inline-size }
+.stepMotion button { flex:none; width:28px; height:28px; display:grid; place-items:center; padding:0; color:#b8d7ff; border-radius:6px; background:#233e62 }
+.stepMotion button:hover:enabled { color:white; background:#2e5686 }
+.stepMotion button:disabled { opacity:.4 }
+.stepMotion button svg { width:15px; height:15px }
+.stepMotion input[type=range] { flex:1 1 0; min-width:44px; width:0; padding:0; margin:0; height:24px; cursor:pointer; accent-color:#66d8ca; background:none; border:none }
+.stepMotion :focus-visible { outline:2px solid #8cc4ff; outline-offset:1px }
+.motionRate { display:flex; align-items:center; gap:6px; flex:none }
+.motionRate select { width:68px; height:28px; margin:0; padding:0 4px; border:1px solid #426287; border-radius:6px; background:#233e62; color:#e7f2ff; font-size:13px; font-weight:600; color-scheme:dark; appearance:auto; cursor:pointer }
+.motionRate select:hover { background:#2e5686 }
+.weatherRate { display:inline-flex; align-items:center; gap:7px; font-size:14px }
+.weatherRate select { width:auto; padding-block:6px; margin:0; cursor:pointer }
+.motionReadout { display:flex; align-items:center; gap:6px; flex:none }
+.motionLines { white-space:nowrap; color:#9eeddf; text-align:right; min-width:88px }
+.motionAction { flex:0 0 98px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+[data-motion-state=done] .motionLines { color:#b3caeb }
+@container (max-width: 407px) {
+  .motionReadout { order:1; flex-basis:100%; justify-content:space-between }
+}
+@container (max-width: 290px) or (407px < width < 465px) { .motionRate>span { display:none } }
+.maskMatrix button[data-was] { position:relative }
+.maskMatrix button[data-was]::after { content:attr(data-was); position:absolute; inset:0; display:grid; place-items:center; opacity:var(--old-cell,0); background:#f4f7fc; color:#627293; pointer-events:none }
+.maskMatrix [data-tone~=positive]::after { background:#c8efe8; color:#006d68 }
+.maskMatrix [data-tone~=negative]::after { background:#ffddd3; color:#a43d22 }
+@media(max-width:810px) { .slicePanels .lessonCode,.stagePair .lessonCode { min-height:300px } }

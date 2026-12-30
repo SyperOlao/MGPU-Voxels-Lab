@@ -8,12 +8,14 @@
   },
   "scripts": {
     "build:mesher": "node scripts/compile-mesher.mjs",
+    "build:world": "node scripts/compile-world.mjs",
+    "build:stages": "node scripts/compile-stages.mjs",
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort --open",
     "check": "tsc --noEmit",
     "build": "npm run check && vite build --base ./ && npm run offline",
     "offline": "node scripts/standalone.mjs",
     "preview": "vite preview --host 127.0.0.1 --open",
-    "test": "node scripts/test.mjs"
+    "test": "node scripts/test.mjs && node scripts/test-world.mjs"
   },
   "dependencies": {
     "react": "19.2.6",

@@ -1,4 +1,5 @@
 import {useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {animateVolume} from './motionScene'
 import {ArrowRight,Minus,Plus,RotateCcw} from 'lucide-react'
 import {assemblyCamera,assemblyCounts,assemblyStep,faces,rectangles,sliceCounts,triangles} from './assembly'
 import {Code} from './codeblock'
@@ -23,11 +24,14 @@ function View({model,camera,rotate,choose,pause,only,showLines,focus,done,count,
   const drag=useRef<{x:number,y:number,cam:Camera,moved:boolean}|null>(null)
   useLayoutEffect(()=>{
     const c=canvas.current!
-    const draw=()=>{hits.current=paintVolume(c,model,camera,{assembly:true,done,focus,only,triangles:showLines})}
-    const watch=new ResizeObserver(draw)
-    watch.observe(c)
-    draw()
-    return ()=>watch.disconnect()
+    const draw=(progress:number)=>{
+      hits.current=paintVolume(c,model,camera,{assembly:true,done,focus,only,triangles:showLines,progress})
+    }
+    if(done>focus&&done>0)return animateVolume(c,model.faces.length,draw)
+    const observer=new ResizeObserver(()=>draw(1))
+    observer.observe(c)
+    draw(1)
+    return ()=>observer.disconnect()
   },[model,camera,done,focus,only,showLines])
 
   return <div className="card assemblyView">
@@ -77,9 +81,9 @@ function Patch({q,merged=false}:{q:Quad,merged?:boolean}){
   return <div>
     <svg aria-hidden="true" viewBox="-2 -2 146 64">
       <g transform={'translate('+(142-w)/2+' '+(60-h)/2+')'} stroke={merged?'#057761':'#ac570a'} fill={merged?'#78dfc8':'#ffd491'}>
-        <rect width={w} height={h} strokeWidth={1.5}/>
+        <rect data-grow="width" width={w} height={h} strokeWidth={1.5}/>
         <path d={grid} strokeWidth={1.3}/>
-        <path d={diag} strokeWidth={.9} opacity={.8}/>
+        <path data-draw="" data-motion={merged?'0.61 0.93':'0.12 0.3'} d={diag} strokeWidth={.9} opacity={.8}/>
       </g>
     </svg>
     <strong>{triangles(merged?2:q.w*q.h*2)}</strong>
@@ -121,7 +125,7 @@ export function MeshAssembly(props:Props){
     const f=model.faces.find(f=>f.q===index)
     if(f)openSlice(f)
   }
-  return <div className="greedyRunner assemblyBody">
+  return <div {...player.motion} className="greedyRunner assemblyBody">
     <TraceHeader {...props} from={model.culling*2} to={total*2} unit="треугольников во всём меше"/>
     <div className="card sliceControls assemblyBar">
       <SceneSelect {...props}/>
@@ -142,9 +146,9 @@ export function MeshAssembly(props:Props){
       <section className="card tracePlayer">
       <div className="assemblyKey">
         <span><i/>{final?'Исходные грани':'В очереди'}</span>
-        {!final&&<span title="Пунктир показывает участок за другими блоками. Чтобы увидеть его отдельно, включи «Только этот срез»."><i className="gold"/>Выбранный участок</span>}
+        {!final&&<span title="Если участок закрыт другими блоками, включи «Только этот срез»."><i className="gold"/>Выбранный участок</span>}
         <span><i className="mint"/>{final?'Готовые прямоугольники':'Собрано'}</span>
-        <span className="assemblyHint">Вращай любую модель · Нажми на грань, чтобы открыть её шаг</span>
+        <span className="assemblyHint">{camera.b<0&&'Вид снизу · '}Вращай любую модель · Нажми на грань, чтобы открыть её шаг</span>
       </div>
       <TraceButtons player={player} finish="Итог" progress={progress}/>
       <div className="assemblyStory" aria-live="polite">

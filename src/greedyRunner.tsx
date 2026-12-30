@@ -97,7 +97,7 @@ export function GreedyRunner({model,cells,scene,examples,changeScene,initial,fro
   if(manual&&frame.line===166)step.text='Нажми на пустую ячейку маски, чтобы добавить блок. Для готового примера выбери один из вариантов вверху.'
   const move=(next:Slice)=>{setTarget(next);jump(0)}
 
-  return <div className="greedyRunner">
+  return <div {...player.motion} className="greedyRunner">
     <TraceHeader modes={modes} expand={expand} from={model.culling} to={trace.total} unit="квадов во всём меше"/>
     {manual?<div className="card manualControls">{manual.controls}</div>:<div className="card sliceControls">
       <SceneSelect {...{scene,examples,changeScene}}/>

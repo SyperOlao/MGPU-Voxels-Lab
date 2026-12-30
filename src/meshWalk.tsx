@@ -2,11 +2,11 @@ import {ReactNode,useMemo,useState} from 'react'
 import {Code} from './codeblock'
 import {assemblyCamera,faces} from './assembly'
 import {runBinary,runCulling} from './greedyTrace'
-import {binarySteps,cullingStep,Neighbour,neighbours} from './meshSteps'
+import {binarySteps,cullingStep,neighbours} from './meshSteps'
 import {range} from './model'
 import {overlay,SceneCanvas} from './sliceScene'
 import {Result,RunnerProps,SceneSelect,TraceButtons,TraceHeader,TraceSource,usePlayback} from './traceUI'
-import {axes,Face,lookup,maskString,materials,Point,Quad,SliceDrawing,uvAxes,Volume} from './volume'
+import {axes,Face,lookup,maskString,materials,Point,Quad,uvAxes,Volume} from './volume'
 
 type Props=RunnerProps & {
   model:Volume,cells:Uint8Array,editor:ReactNode,initial:Face|null,
@@ -24,27 +24,8 @@ function Controls({settings,index,total,choose,label}:{settings:Props,index:numb
   </div>
 }
 
-function cellOverlay(extent:Point,p:Point,n?:Neighbour):SliceDrawing {
-  return {bounds:extent,draw(ctx,project){
-    const square=(axis:number,sign:number,fill:string,stroke:string)=>{
-      const [u,v]=uvAxes[axis]
-      const corner:Point=[...p]
-      corner[axis]+=sign*.5
-      ctx.beginPath()
-      for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-        corner[u]=p[u]+x*.5;corner[v]=p[v]+y*.5
-        ctx.lineTo(...project(corner))
-      }
-      ctx.closePath()
-      ctx.fillStyle=fill;ctx.fill()
-      ctx.lineWidth=1.6;ctx.strokeStyle=stroke;ctx.stroke()
-    }
-    ctx.save()
-    for(let axis=0;axis<3;axis++)for(const d of [-1,1])square(axis,d,'#ffb33c20','#ba720a')
-    if(n)square(n.axis,n.sign,n.visible?'#26d2adaf':'#ff7777c9',n.visible?'#007968':'#bb232e')
-    ctx.restore()
-  }}
-}
+// Look towards the origin so the first block and its −Z face are in front.
+const cullingCamera={a:-3*Math.PI/4,b:Math.PI/6,z:1}
 
 function Empty({settings}:{settings:Props}){
   return <>
@@ -60,7 +41,7 @@ export function CullingWalk(props:Props){
   const player=usePlayback(7)
   const {idx,jump}=player
   const header=<TraceHeader {...props} from={model.solid*6} to={total} unit="граней после Culling"/>
-  if(!blocks.length)return <div className="greedyRunner">{header}<Empty settings={props}/></div>
+  if(!blocks.length)return <div {...player.motion} className="greedyRunner">{header}<Empty settings={props}/></div>
   const {point,first}=blocks[index]
   const end=blocks[index+1]?.first??total
   const sides=neighbours(cells,point,quads.slice(first,end))
@@ -81,15 +62,18 @@ export function CullingWalk(props:Props){
     if(props.editing)props.editFace(f)
     else props.select(f)
   }
-  return <div className="greedyRunner">{header}
+  return <div {...player.motion} className="greedyRunner">{header}
     <Controls settings={props} label="Блок" index={index} total={blocks.length} choose={choose}/>
     <div className="slicePanels walkPanels">
       <section className="card slicePane">
         <div className="sliceHeading"><h2>Чанк в 3D</h2><code>{model.solid} / 4096 вокселей</code></div>
-        <SceneCanvas model={model} cut={cellOverlay(model.extent,point,current)} selectFace={pick}/>
+        <SceneCanvas model={model} initial={cullingCamera} cell={{point,side:current}} selectFace={pick}/>
         <div className="sliceLegend"><span><i className="selectedSwatch"/>Блок</span><span><i className="plusSwatch"/>Открыта</span><span><i className="minusSwatch"/>Скрыта</span></div>
-        <div className="sliceReadout"><code>({point.join(', ')}) · {materials[lookup(cells,...point)]}</code>
-          <span>{props.editing?'Нажми на грань, чтобы изменить блок':'Вращай модель или нажми на грань для проверки'}</span>
+        <div className="sliceReadout"><code>({point.join(', ')}) · {materials[lookup(cells,...point)]}{current&&' · '+current.name}</code>
+          <span>{props.editing?'Нажми на грань, чтобы изменить блок':
+            first===end?'Все шесть сторон блока закрыты соседями.':
+            current&&!current.visible?'Красная линия отмечает стык с соседом.':
+            'Вращай модель или нажми на грань для проверки'}</span>
         </div>
       </section>
       <section className="card slicePane">
@@ -156,7 +140,7 @@ export function BinaryWalk(props:Props){
   const player=usePlayback(7,0,()=>inspect(null))
   const {idx,jump}=player
   const header=<TraceHeader {...props} from={model.culling} to={total} unit="квадов во всём меше"/>
-  if(!total)return <div className="greedyRunner">{header}<Empty settings={props}/></div>
+  if(!total)return <div {...player.motion} className="greedyRunner">{header}<Empty settings={props}/></div>
   const q=model.quads[index]
   const target={axis:q.axis,slice:q.layer+Number(q.sign>0)}
   const {step,w,h,mask}=binarySteps(q,index,rows)[idx]
@@ -171,10 +155,10 @@ export function BinaryWalk(props:Props){
     if(props.editing)props.editFace(f)
     else props.select(f)
   }
-  const frame={u:q.u,v:q.v,w,h,line:idx>=6?219:217,count:index,key:w?q.mat*q.sign:0,mask:new Int8Array(0)}
-  const cut=overlay({model,extent:model.extent,target,frame,completed:idx>=6?[frame]:[],u:selected%16,v:selected>>4,selectFace:pick})
+  const frame={u:q.u,v:q.v,w,h,line:idx>=6?219:idx===4?207:idx<3?197:217,count:index,key:w?q.mat*q.sign:0,mask:new Int8Array(0)}
+  const cut=overlay({extent:model.extent,target,sign:q.sign,frame,completed:idx>=6?[frame]:[],u:selected%16,v:selected>>4})
   const written=idx===7?index+1:0
-  return <div className="greedyRunner">{header}
+  return <div {...player.motion} className="greedyRunner">{header}
     <Controls settings={props} label="Прямоугольник" index={index} total={total} choose={choose}/>
     <div className="slicePanels walkPanels">
       <section className="card slicePane">

@@ -72,6 +72,7 @@ export function binarySteps(q:Quad,index:number,rows:Record<number,Uint16Array>)
       'После сбора всех прямоугольников AppendQuad обрабатывает их по порядку. На выбранном участке было '+faces(w*h)+'. Теперь его покрывают два треугольника с общей диагональю.',
       ['base = '+index*4,'vertices = '+(index+1)*4,'indices = '+(index+1)*6])
   ]
-  const masks=[rows[266],rows[277],visible,rows[89],rows[89],rows[89],rows[95],rows[95]]
+  // The height loop clears rows at line 92, before push_back at line 95.
+  const masks=[rows[266],rows[277],visible,rows[89],rows[89],rows[95],rows[95],rows[95]]
   return steps.map((step,i)=>({step,mask:masks[i],w:i<3?0:i===3?1:w,h:i<5?1:h}))
 }

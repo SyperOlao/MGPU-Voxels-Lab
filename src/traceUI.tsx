@@ -1,4 +1,5 @@
-import {ReactNode,useEffect,useState} from 'react'
+import {SpeedSelect,useAutoStep} from './stepMotion'
+import {ReactNode,useState} from 'react'
 import {ArrowRight,ChevronLeft,Code2,ExternalLink,Pause,Play,RotateCcw} from 'lucide-react'
 import {repo,sha} from './content'
 import type {OutputQuad} from './greedyTrace'
@@ -24,7 +25,7 @@ export function SceneSelect({scene,examples,changeScene}:Pick<RunnerProps,'scene
 }
 
 export function usePlayback(end:number,start=0,onStep?:(i:number)=>void,delay=1500){
-  const [index,setIndex]=useState(start),[running,play]=useState(false),[speed,setSpeed]=useState(1)
+  const [index,setIndex]=useState(start),[running,play]=useState(false)
   const idx=Math.min(index,end)
   const move=(i:number)=>{onStep?.(i);setIndex(i)}
   const jump=(n:number)=>{play(false);move(Math.max(0,Math.min(n,end)))}
@@ -33,17 +34,12 @@ export function usePlayback(end:number,start=0,onStep?:(i:number)=>void,delay=15
     else onStep?.(idx)
     play(!running)
   }
-  useEffect(()=>{
-    if(!running)return
-    if(idx===end){play(false);return}
-    const timer=setTimeout(()=>move(idx+1),delay/speed)
-    return ()=>clearTimeout(timer)
-  },[running,idx,end,speed,delay])
-  return {idx,end,running,speed,play,jump,toggle,setSpeed}
+  const motion=useAutoStep(running,idx,end,delay,()=>move(idx+1),()=>play(false))
+  return {motion,idx,end,running,play,jump,toggle}
 }
 
 export function TraceButtons({player,finish,progress}:{player:ReturnType<typeof usePlayback>,finish:string,progress?:string}){
-  const {idx,end,running,speed,jump,toggle,setSpeed}=player
+  const {idx,end,running,jump,toggle}=player
   return <div className="traceButtons">
         <button disabled={!idx&&!running} onClick={()=>jump(0)} title="С начала" aria-label="С начала"><RotateCcw size={15}/><span>С начала</span></button>
         <button disabled={!idx} onClick={()=>jump(idx-1)} title="Предыдущий шаг" aria-label="Предыдущий шаг"><ChevronLeft size={18}/></button>
@@ -54,9 +50,7 @@ export function TraceButtons({player,finish,progress}:{player:ReturnType<typeof 
         <label><input aria-label="Шаг выполнения" type="range" min={0} max={end} value={idx} disabled={!end} onChange={e=>jump(+e.target.value)}/>
           <code>{progress||((idx+1)+' / '+(end+1))}</code>
         </label>
-        <select value={speed} aria-label="Скорость" onChange={e=>setSpeed(+e.target.value)}>
-          {[.5,1,2,4].map(n=><option key={n} value={n}>{n}×</option>)}
-        </select>
+        <SpeedSelect label="Скорость"/>
         <button disabled={idx===end} onClick={()=>jump(end)}>{finish}</button>
       </div>
 }

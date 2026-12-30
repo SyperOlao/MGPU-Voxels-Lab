@@ -47,7 +47,7 @@ export function generate(seed:number,decor:boolean) {
  }
  const has=(x:number,y:number,z:number)=>x>=0&&x<N&&z>=0&&z<N&&cells.has(key(x,y,z))
  const dirs=[[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]]
- let faces:{x:number,y:number,z:number,i:number,color:number,light:number,mat:string}[]=[]
+ let faces:{x:number,y:number,z:number,i:number,color:number,light:number,occlusion:number,mat:string}[]=[]
  let count=0
  for(const {x,y,z,mat} of cells.values()){
   const palette=colors[mat],v=random(x,y,z)
@@ -55,13 +55,14 @@ export function generate(seed:number,decor:boolean) {
    let [dx,dy,dz]=dirs[i]
    if(has(x+dx,y+dy,z+dz))continue
    count++;if(i===5)continue
-   let light=1
+   let light=1,occlusion=0
    if(i===0){
     for(let d=1;d<9;d++)if((tops[x-d]?.[z-Math.round(d*.46)]||0)>y+1+d*.92){light=.72;break}
-    if(dirs.slice(1,5).some(([a,,b])=>has(x+a,y+1,z+b)))light*=.9
-   }else if(has(x+dx,y+1,z+dz))light=.77
+    occlusion=dirs.slice(1,5).filter(([a,,b])=>has(x+a,y+1,z+b)).length
+    if(occlusion)light*=.9
+   }else if(has(x+dx,y+1,z+dz)){light=.77;occlusion=2}
    let pal=mat==='grass'&&i!==0?['75b83d','71aa33','77b033']:palette
-   faces.push({x:x-15.5+dx*.5,y:y+.5+dy*.5,z:z-15.5+dz*.5,i,color:parseInt(pal[Math.floor(v*pal.length)],16),light,mat})
+   faces.push({x:x-15.5+dx*.5,y:y+.5+dy*.5,z:z-15.5+dz*.5,i,color:parseInt(pal[Math.floor(v*pal.length)],16),light,occlusion,mat})
   }
  }
  return {faces,count,blocks:cells.size}
@@ -94,7 +95,8 @@ export function paint(canvas:HTMLCanvasElement,map:ReturnType<typeof generate>,a
   let color=mode===2?[0x65b3ff,0xa18afa,0x55dfbf,0xffbb60][+(f.x>0)+2*+(f.z>0)]:f.color
   let fill=tone(color,light)
   if(pass===0)fill=tone(0xb5c6e1,.86+f.D*.017)
-  if(pass===1)fill=tone([0x83ff89,0xff8282,0x8181ff,0x008080,0x808000][f.i],f.light)
+  if(pass===1)fill=tone([0x83ff89,0xff8282,0x8181ff,0x008080,0x808000][f.i],1)
+  if(pass===2)fill=tone(0xf6f8ff,1-f.occlusion*.18)
   c.fillStyle=fill;c.strokeStyle=fill;c.lineWidth=.85/s;c.stroke();c.fill()
   if(mode===1){c.strokeStyle='rgba(15,35,58,.65)';c.lineWidth=.85/s;c.stroke()}
   if(mode===0&&f.i===0&&f.mat==='water'&&random(f.x,13,f.z)<.25){c.strokeStyle='#dcffffa9';c.lineWidth=.09;c.beginPath();c.moveTo(f.X-a[0]*.7,f.Y-a[1]*.7);c.lineTo(f.X+a[0]*.7,f.Y+a[1]*.7);c.stroke()}
