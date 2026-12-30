@@ -8,6 +8,51 @@ async function load(path) {
   })
   return import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 }
+{
+  const {projectSteps,mapHash,frameStart}=await load('src/projectFlow.ts')
+  const {startMoments}=await load('src/startModel.ts')
+  const source=createRequire(import.meta.url)('../src/worldSources.json').sources['Source.cpp']
+  const {hashes,icons,titles,tips,base,lessons}=await load('src/content.ts')
+  const {tourTarget}=await load('src/guide.tsx')
+  assert.equal(new Set(hashes).size,hashes.length)
+  for(const list of [icons,titles,tips])assert.equal(list.length,hashes.length)
+  assert.equal(lessons.length,hashes.length-5)
+  assert.deepEqual(tourTarget('frame/5'),{route:4,step:4})
+  assert.equal(tourTarget('frame/6'),undefined)
+  for(const gpu of [false,true]){
+    const steps=projectSteps(gpu)
+    assert.equal(new Set(steps.map(s=>s.id)).size,steps.length)
+    assert.equal(steps[frameStart].id,'events')
+    assert.equal(steps.at(-2).call,'Present')
+    assert.equal(steps.at(-1).call,'WM_CLOSE')
+    assert.equal(steps.find(s=>s.id==='mesh').call,gpu?'QueueGpuMesh':'CollectMeshes')
+    for(const failed of [false,true]){
+      const moments=startMoments(gpu,failed)
+      assert.deepEqual(moments.map(m=>m.call),['WinMain','VoxelOptions::Parse','SampleApp','Initialize',failed?'return 0':'Run'])
+      for(const {lines,call,answers,correct} of moments){
+        assert.ok(lines.some(n=>source[n].includes(call)),call)
+        assert.ok(answers[correct])
+      }
+      const active=moments.flatMap(m=>m.lines)
+      assert.equal(active.includes(20),failed)
+      assert.equal(active.includes(22),!failed)
+      assert.ok(moments.find(m=>m.id==='app').result.includes(gpu?'видеокарте':'процессоре'))
+    }
+    for(const {id,links} of steps){
+      assert.equal(mapHash(id,gpu),'#project-map/'+id+(gpu?'/gpu':''))
+      assert.ok(links.length)
+      for(const [,path] of links){
+        const [page,section,tab]=path.split('/')
+        assert.ok(hashes.includes(page),path)
+        if(page==='architecture')assert.ok(tourTarget(path.slice(page.length+1)),path)
+        if(page==='roadmap'){
+          assert.ok(base.some(r=>r.id===section&&r.kind==='task'),path)
+          if(tab)assert.ok(section==='world-8'&&['weather','flow'].includes(tab),path)
+        }
+      }
+    }
+  }
+}
 const {generateCells,buildVolume,affected,pack,uvAxes,paintVolume,pick}=await load('src/volume.ts')
 for (const world of [false,true]) {
   const m=buildVolume(generateCells(1,world,17),world)
@@ -43,6 +88,80 @@ for(let step=0;step<8;step++){
   assert.equal(buffers.every(b=>b.finished),ready)
   assert.equal(buffers[0].shown,current%2===1)
 }
+{
+  const {bufferFrame,columns,rows,intersection,paints,windowBuffers,advanceWindow}=await load('src/bufferModel.ts')
+  const front=bufferFrame(false,0),behind=bufferFrame(true,0)
+  assert.equal(front.length,columns*rows)
+  assert.equal(front[intersection].visible.name,'Куб')
+  assert.equal(front[intersection].visible.depth,.2)
+  assert.equal(behind[intersection].visible.name,'Ёлка')
+  assert.equal(behind[intersection].visible.depth,.4)
+  assert.ok(behind.some(p=>p.visible===p.cube))
+  for(const view of [front,behind]){
+    for(const {base,cube,visible} of view){
+      assert.equal(visible.depth,Math.min(base.depth,cube?.depth??1))
+    }
+  }
+  for(let i=1;i<paints.length;i++){
+    const changed=bufferFrame(false,i)
+    assert.deepEqual(changed.map(p=>p.visible.depth),front.map(p=>p.visible.depth))
+    assert.equal(changed[intersection].visible.color,paints[i].left)
+  }
+  let queue=windowBuffers()
+  for(let i=0;i<6;i++){
+    assert.equal(advanceWindow(queue,'show'),queue)
+    const prepared=advanceWindow(queue,'prepare'),full=advanceWindow(prepared,'prepare')
+    assert.deepEqual(full.slots[queue.shown],queue.slots[queue.shown])
+    assert.ok(full.slots.every(s=>s.frame!==null))
+    assert.equal(advanceWindow(full,'prepare'),full)
+    const next=advanceWindow(full,'show')
+    assert.equal(next.slots[queue.shown].frame,null)
+    assert.equal(next.slots[next.shown].frame,queue.current+1)
+    assert.ok(next.ready&&!next.full)
+    queue=advanceWindow(next,'show')
+    assert.equal(queue.slots[queue.shown].frame,queue.current)
+    assert.equal(queue.slots.filter(s=>s.frame===null).length,2)
+  }
+  assert.deepEqual(advanceWindow(queue,'reset'),windowBuffers())
+}
+{
+  const {exchange,rgba,transferSize,transferState,transferSteps}=await load('src/dualBufferModel.ts')
+  const {bufferFrame,intersection,columns}=await load('src/bufferModel.ts')
+  const objects={mode:'objects',sendDepth:true},flat={...objects,sendDepth:false}
+  assert.deepEqual(rgba(null),[0,0,0,0])
+  for(const behind of [true,false]){
+    const reference=bufferFrame(behind,0).map(p=>p.visible)
+    const pair=exchange(objects,behind)
+    assert.deepEqual(pair.result.map(p=>p.visible),reference)
+    assert.equal(pair.result[intersection].gpu,behind?2:1)
+    assert.deepEqual(rgba(pair.first[intersection].visible),[255,138,32,255])
+    assert.equal(pair.errors,0)
+    const pasted=exchange(flat,behind)
+    assert.equal(pasted.result[intersection].gpu,1)
+    assert.equal(pasted.errors>0,behind)
+    for(const share of [25,50,75]){
+      const screen={mode:'screen',share}
+      const split=exchange(screen,behind)
+      assert.equal(split.sendDepth,false)
+      assert.ok(split.first.every((p,i)=>!!p.visible!==!!split.second[i].visible))
+      assert.ok(split.result.every((p,i)=>p.gpu===(i%columns<columns*share/100?1:2)))
+      assert.deepEqual(split.result.map(p=>p.visible),reference)
+      assert.equal(transferSize(screen,1920,1080).total,1920*1080*share/100*4)
+    }
+  }
+  assert.equal(transferSize(objects,1920,1080).total,16588800)
+  assert.equal(transferSize(flat,3840,2160).total,33177600)
+  for(const depth of [false,true]){
+    const steps=transferSteps(depth)
+    assert.equal(steps.includes('Глубина'),depth)
+    const timeline=steps.map((_,step)=>transferState(depth,step))
+    assert.ok(timeline.at(-4).colorReady&&!timeline.at(-4).ready)
+    assert.equal(timeline.at(-4).depthReady,depth)
+    assert.ok(timeline.at(-3).ready&&!timeline.at(-3).merged)
+    assert.ok(timeline.at(-2).merged&&!timeline.at(-2).shown)
+    assert.ok(timeline.at(-1).shown)
+  }
+}
 const {shares,splitFrame,phases,composition,splitTiming,fastestShare}=await load('src/dualGpuModel.ts')
 assert.equal(splitFrame(50).bytes,4147200)
 assert.equal(splitFrame(30).left,576)
@@ -67,6 +186,42 @@ assert.deepEqual(phases.map((_,i)=>composition(i)),[
   {copied:true,signalled:true,assembled:true,monitor:1},
   {copied:true,signalled:true,assembled:true,monitor:2}
 ])
+{
+  const {landscape}=await load('src/landscape.ts')
+  const {renderStage}=await load('src/stageRender.ts')
+  const {chunkGroups,distribute,renderPair,referenceFrame,differentPixels,viewWidth:w,viewHeight:h,viewCamera,payload,displayZ}=await load('src/voxelGpuModel.ts')
+  const {mesh}=landscape(17,0),chunks=chunkGroups(mesh)
+  assert.equal(chunks.length,10)
+  assert.equal(chunks.reduce((sum,c)=>sum+c.faces,0),mesh.faces.length-mesh.liquid.length)
+  const reference=new Uint8ClampedArray(w*h*4)
+  renderStage(mesh,viewCamera,0,w,h,reference,undefined,undefined,true)
+  const simple=distribute(chunks,false),weighted=distribute(chunks,true)
+  const referencePixels=referenceFrame(mesh)
+  assert.equal(differentPixels(referencePixels,reference),0)
+  const damaged=reference.slice()
+  damaged[0]^=255
+  damaged[2]^=255
+  assert.equal(differentPixels(referencePixels,damaged),1)
+  const skew=plan=>Math.abs(chunks.reduce((sum,c)=>sum+(plan.get(c.id)===1?1:-1)*c.faces,0))
+  assert.ok(skew(weighted)<skew(simple))
+  const plans=[simple,weighted,...[1,2].map(gpu=>new Map(chunks.map(c=>[c.id,gpu]))),
+    ...chunks.map(c=>new Map(simple).set(c.id,3-simple.get(c.id)))]
+  for(const plan of plans){
+    const pair=renderPair(mesh,plan)
+    assert.equal(differentPixels(referencePixels,pair.complete),0)
+    assert.ok(pair.complete.every((byte,i)=>byte===reference[i]),'Two GPU buffers must reproduce the single pass including water')
+    if(plan===simple){
+      const {example:i,first,second,opaque,flat}=pair
+      assert.ok(pair.overlap>pair.wrong&&pair.wrong>0)
+      assert.ok(displayZ(first.depth[i])<displayZ(second.depth[i]))
+      assert.equal(opaque.owner[i],first.owner[i])
+      assert.notDeepEqual(flat,opaque.pixels)
+    }
+  }
+  assert.equal(displayZ(-Infinity),1)
+  assert.equal(payload(1920,1080).frame,16588800)
+  assert.equal(payload(3840,2160).second,3981312000)
+}
 const {frames,initial}=await load('src/traceSteps.ts')
 const snippets=createRequire(import.meta.url)('../src/snippets.json')
 const {paletteExample,cpuWall,schedule,windowExample,viewExample,suites,testTarget,launchExample,clickExample,worldXZ}=await load('src/lessonModels.ts')

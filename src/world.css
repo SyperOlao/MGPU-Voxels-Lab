@@ -13,7 +13,7 @@
 .stageCode .tabs { margin-top:16px }
 .stageCode .traceShell { margin-top:12px }
 .stageCode .traceButtons { position:static }
-.stageCode .sourceBar b { overflow-wrap:anywhere; color:#d5e7ff }
+.worldLesson .sourceBar b { overflow-wrap:anywhere; color:#d5e7ff }
 .worldLesson .stageOrigin { margin:0; color:#546784; line-height:1.55 }
 .cutVersion { font-size:13px; font-weight:550; color:#2559ac }
 .cutFrame { position:relative; width:min(100%,500px) }

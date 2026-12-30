@@ -32,7 +32,7 @@ for (const name of ['WorldSettings.h','WorldSettings.cpp','BlockRegistry.h','Vox
   // Source line numbers start at 1, just like the GitHub links in the code viewer.
   sources[name] = ['',...git('show',sha+':MGPU-Voxels/src/Voxels/'+name).split(/\r?\n/)]
 }
-// Only keep the ranges used by the build and file walkthroughs.
+// Only keep the ranges used by the walkthroughs.
 const projectRanges = {
   'CMakeLists.txt':[[1,7],[64,79],[118,125]],
   'Source.cpp':[[7,23]],
@@ -42,7 +42,8 @@ const projectRanges = {
   'src/Voxels/VoxelMesher.cpp':[[293,309]],
   'src/Rendering/GpuMesher.cpp':[[135,146]],
   'src/Assets/VoxelAssets.cpp':[[320,346]],
-  'src/Rendering/VoxelRenderer.cpp':[[351,367]]
+  'src/Rendering/VoxelRenderer.cpp':[[122,135],[351,367]],
+  'Shaders/Weather.hlsli':[[16,28],[35,40],[69,75],[87,99]]
 }
 for(const [path,ranges] of Object.entries(projectRanges)){
   const lines=['',...git('show',sha+':MGPU-Voxels/'+path).split(/\r?\n/)]

@@ -229,9 +229,11 @@ export function DualGpuLesson({go}:{go:(page:number)=>void}){
   return <div className="sg-lesson dg-lesson">
     <Division split={split} change={change}/>
     <Memory split={split}/>
+    <button className="textlink sg-more" onClick={()=>go(18)}>Проследить обмен буферами на примере одного пикселя<ArrowRight size={17}/></button>
     <Assembly split={split}/>
     <Balance split={split} change={change}/>
     <OtherWays/>
-    <button className="textlink sg-more" onClick={()=>go(14)}><ArrowLeft size={17}/>Как устроены буферы на одной видеокарте</button>
+    <button className="textlink sg-more" onClick={()=>go(16)}>Как разделить чанки MGPU-Voxels между двумя картами<ArrowRight size={17}/></button>
+    <button className="textlink sg-more" onClick={()=>go(17)}><ArrowLeft size={17}/>Как устроены буферы на одной видеокарте</button>
   </div>
 }

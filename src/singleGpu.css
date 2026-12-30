@@ -66,6 +66,8 @@
 .sg-arrow { position:absolute; width:22%; top:31%; left:89%; color:#809fc5; pointer-events:none }
 .sg-path [aria-pressed=true] .sg-arrow { color:#1668ee }
 .sg-caption { padding:18px var(--pad); color:#364a67; min-height:calc(3 * 1.62em + 36px) }
+.sg-caption p { color:inherit }
+.sg-caption .sg-more { margin-top:10px }
 .sg-part { display:flex; flex-direction:column; gap:18px; padding:var(--pad) }
 .sg-part h2+p { margin-top:-8px }
 .sg-choices { gap:4px; background:#edf2f9; padding:4px; border-radius:10px; align-self:flex-start }

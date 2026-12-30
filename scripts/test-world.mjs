@@ -57,6 +57,12 @@ assert.deepEqual(world.precipitation(2,cold),{density:1,snow:1})
 assert.deepEqual(world.precipitation(3,cold),{density:1,snow:1})
 assert.deepEqual(world.precipitation(3,{temperature:84,humidity:121}),{density:.5,snow:.5})
 assert.deepEqual(world.precipitation(3,{temperature:150,humidity:28}),{density:0,snow:0})
+assert.deepEqual(world.splash(0,false),{spray:1,ring:false,foam:false})
+assert.deepEqual(world.splash(0,true),{spray:0,ring:true,foam:false})
+assert.deepEqual(world.splash(4,false),{spray:7,ring:false,foam:false})
+assert.deepEqual(world.splash(16,true),{spray:11,ring:true,foam:true})
+assert.equal(world.splash(32,true).spray,14)
+assert.deepEqual(world.splash(40,true),world.splash(32,true))
 for(const i of [0,1,2]){
   const scene=world.landscape(17,i)
   assert.ok(scene.count>0&&scene.blocks>0)
@@ -71,7 +77,45 @@ for(let volume=1;volume<=32;volume++){
     assert.equal(left+right,volume)
     assert.equal(right,step===6?Math.floor(volume/2):0)
   }
+  const spill=world.oneOutlet(volume,true)
+  assert.equal(spill.amount,Math.floor((volume+Math.min(volume,8))/2))
+  assert.equal(spill.left+spill.right,volume)
+  for(const layout of [0,1,2]){
+    const frames=world.spread(layout,volume)
+    const n=world.basinSide
+    for(const [t,{levels,moves}] of frames.entries()){
+      assert.equal(levels.reduce((sum,v)=>sum+Math.max(0,v),0),volume*(layout===2?2:1))
+      assert.ok(levels.every(v=>Number.isInteger(v)&&v>=-1&&v<=32))
+      if(!t)continue
+      const before=frames[t-1].levels,available=before.slice(),next=before.slice()
+      for(const {from,to,amount} of moves){
+        const distance=Math.abs(from%n-to%n)+Math.abs(Math.floor(from/n)-Math.floor(to/n))
+        assert.equal(distance,1,'Transfers must cross a shared face')
+        assert.ok(before[to]>=0&&before[from]-before[to]>=2)
+        assert.ok(amount>0&&amount<=available[from],'Incoming water cannot leave in the same tick')
+        available[from]-=amount
+        next[from]-=amount
+        next[to]+=amount
+      }
+      assert.deepEqual(next,levels)
+    }
+    const last=frames.at(-1)
+    assert.equal(last.moves.length,0)
+    for(const [i,level] of last.levels.entries()){
+      for(const j of [i+n,i%n===n-1?-1:i+1]){
+        if(level>=0&&last.levels[j]>=0)assert.ok(Math.abs(level-last.levels[j])<=1)
+      }
+    }
+  }
 }
+assert.equal(world.oneOutlet(1).right,0)
+assert.equal(world.oneOutlet(1,true).right,1)
+const plaza=world.spread(0,32)[1],channel=world.spread(1,32)[1],meeting=world.spread(2,32)[1]
+assert.equal(plaza.levels[24],8)
+assert.deepEqual(plaza.moves.map(m=>m.amount),[6,6,6,6])
+assert.deepEqual([17,24,31].map(i=>channel.levels[i]),[10,12,10])
+assert.deepEqual(meeting.moves.filter(m=>m.to===24).map(m=>m.amount),[6,4])
+assert.equal(meeting.levels[24],10)
 
 // MGVW words in WorldSave::Encode order. Use an independent checksum.
 const id='1-17-5--64-79-7-10-28-7-4-20'

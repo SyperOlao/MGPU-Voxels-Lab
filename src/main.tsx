@@ -9,5 +9,7 @@ import './gpuLesson.css'
 import './motion.css'
 import './singleGpu.css'
 import './dualGpu.css'
+import './voxelGpu.css'
+import './dualBufferLesson.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

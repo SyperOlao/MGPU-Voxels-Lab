@@ -19,7 +19,7 @@ const stages=[
   </>}
 ]
 
-function FramePath(){
+function FramePath({go}:{go:(page:number)=>void}){
   return <FramePlayer title="Путь одного кадра" count={stages.length}>{(step,jump)=><>
     <div className="sg-path">
       {stages.map(({image:Image,name,verb},i)=><button key={name} aria-pressed={i===step} onClick={()=>jump(i)}>
@@ -32,7 +32,10 @@ function FramePath(){
         </svg>}
       </button>)}
     </div>
-    <p className="sg-caption" aria-live="polite">{stages[step].text}</p>
+    <div className="sg-caption" aria-live="polite">
+      <p>{stages[step].text}</p>
+      {step===2&&<button className="textlink sg-more" onClick={()=>go(17)}>Разобрать буферы отдельно<ArrowRight size={16}/></button>}
+    </div>
   </>}</FramePlayer>
 }
 
@@ -227,7 +230,7 @@ function Presentation(){
 
 export function SingleGpuLesson({go}:{go:(page:number)=>void}){
   return <div className="sg-lesson">
-    <FramePath/>
+    <FramePath go={go}/>
     <FaceLesson/>
     <DepthLesson/>
     <Presentation/>

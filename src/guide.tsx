@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {Activity,Boxes,ArrowRight,Workflow} from 'lucide-react'
+import {Activity,Boxes,ArrowRight,Workflow,Network} from 'lucide-react'
 import {repo,sha} from './content'
 import {range} from './model'
 import {SourceLink} from './volumeView'
@@ -17,22 +17,34 @@ import {ProfileLesson,profileTitles} from './profileLesson'
 import captures from './captures.json'
 const names=['Запуск','Клик по блоку','Меш на CPU','Меш на GPU','Кадр DX12','Стриминг','Палитра','Профайлер']
 const modules=['SampleApp','Raycast','MeshScheduler','GpuMesher','VoxelRenderer','TerrainStream','VoxelChunk','Profiler']
-type TourProps={start?:number,compact?:boolean,merge?:boolean,scenario?:ReturnType<typeof useCpuScenario>,go:(page:number)=>void}
-export function Tour({start=0,compact=false,merge=true,go,scenario}:TourProps){
- const [route,R]=useState(start),[i,I]=useState(0)
- const open=(v:number)=>{R(v);I(0)}
+const tourPaths=['launch','click','cpu','gpu','frame','stream','palette','profile']
+const tourSteps=(merge:boolean)=>[launchTitles,clickTitles,cpuTitles(merge),gpuLabels(merge),frameTitles,streamTitles,paletteTitles,profileTitles]
+export function tourTarget(path:string){
+ const [section,position='1',extra]=path.split('/')
+ const route=tourPaths.indexOf(section),step=Number(position)-1
+ if(extra!==undefined||route<0||!Number.isInteger(step)||step<0||step>=tourSteps(true)[route].length)return
+ return {route,step}
+}
+type TourProps={start?:number,path?:string,backToMap?:string,compact?:boolean,merge?:boolean,scenario?:ReturnType<typeof useCpuScenario>,go:(page:number)=>void}
+export function Tour({start=0,path,backToMap,compact=false,merge=true,go,scenario}:TourProps){
+ const [{route,step:i},select]=useState(()=>tourTarget(path??'')??{route:start,step:0})
+ const seek=(step:number,lesson=route)=>{
+   select({route:lesson,step})
+   if(path!==undefined)history.replaceState(null,'','#architecture/'+tourPaths[lesson]+'/'+(step+1))
+ }
+ const open=(v:number)=>seek(0,v)
  const stream=useStream(),[k,K]=useState(30)
- const lessons=[
-   {labels:launchTitles,view:<LaunchLesson index={i} go={go}/>},
-   {labels:clickTitles,view:<ClickLesson index={i} go={go}/>},
-   {labels:cpuTitles(merge),view:<CpuLesson index={i} go={go} merge={merge} scenario={scenario}/>},
-   {labels:gpuLabels(merge),view:<GpuLesson index={i} merge={merge}/>},
-   {labels:frameTitles,view:<FrameLesson index={i} go={go}/>},
-   {labels:streamTitles,view:<StreamLesson index={i} go={go} state={stream}/>},
-   {labels:paletteTitles,view:<PaletteLesson index={i} go={go}/>},
-   {labels:profileTitles,view:<ProfileLesson index={i} go={go} k={k} K={K}/>}
- ]
- const {labels:steps,view}=lessons[route]
+ const steps=tourSteps(merge)[route]
+ const view=[
+   <LaunchLesson index={i} go={go}/>,
+   <ClickLesson index={i} go={go}/>,
+   <CpuLesson index={i} go={go} merge={merge} scenario={scenario}/>,
+   <GpuLesson index={i} merge={merge}/>,
+   <FrameLesson index={i} go={go}/>,
+   <StreamLesson index={i} go={go} state={stream}/>,
+   <PaletteLesson index={i} go={go}/>,
+   <ProfileLesson index={i} go={go} k={k} K={K}/>
+ ][route]
  const next=[[1,5],[2,3],[4],[4],[7],[6,2,3],[2,3],[0]][route]
  return <>
  {compact&&route===5&&<Stream state={stream}/>}
@@ -40,9 +52,10 @@ export function Tour({start=0,compact=false,merge=true,go,scenario}:TourProps){
  <div className="tour">
  {!compact&&<section className="card panel mapCard"><div className="split"><h2><Workflow/>От запуска до кадра</h2><a className="textlink" target="_blank" rel="noreferrer" href={repo+'/commit/'+sha}>fc4edda</a></div>
  <div className="mapFlow">{[[0],[1,5,6],[2,3],[4],[7]].map((col,j)=><div key={j}>{col.map(v=><button key={v} aria-pressed={v===route} onClick={()=>open(v)}>{names[v]}<small>{modules[v]}</small></button>)}</div>)}</div>
- <p>В разборе показан снимок этапа 6. Для подгрузки по трём осям и генерации биомов открой «Roadmap → Генерация мира». Мир хранит блоки. Из них CPU или GPU строит поверхность, а рендерер показывает её после проверки версии.</p></section>}
- <section className="card panel tourBody"><div className="split"><h2>{names[route]} · {i+1} из {steps.length}</h2><div className="runControls"><button className="nextStep" disabled={!i} onClick={()=>I(i-1)}>Назад</button><button className="nextStep" disabled={i===steps.length-1} onClick={()=>I(i+1)}>Шаг <ArrowRight size={14}/></button></div></div>
- <div className="nodeStrip">{steps.map((t,k)=><button key={k} aria-pressed={i===k} onClick={()=>I(k)}>{k+1}. {t}</button>)}</div>
+ <p>Здесь разобран этап 6. На общей схеме показан запуск с сохранениями, генерацией мира и подгрузкой по трём осям.</p>
+ <a href={backToMap||'#project-map'} className="textlink"><Network size={16}/>{backToMap?'Вернуться к схеме проекта':'Схема проекта'}<ArrowRight size={15}/></a></section>}
+ <section className="card panel tourBody"><div className="split"><h2>{names[route]} · {i+1} из {steps.length}</h2><div className="runControls"><button className="nextStep" disabled={!i} onClick={()=>seek(i-1)}>Назад</button><button className="nextStep" disabled={i===steps.length-1} onClick={()=>seek(i+1)}>Шаг <ArrowRight size={14}/></button></div></div>
+ <div className="nodeStrip">{steps.map((t,k)=><button key={k} aria-pressed={i===k} onClick={()=>seek(k)}>{k+1}. {t}</button>)}</div>
  {view}
  {!compact&&<div className="continuation">Дальше {next.map(v=><button key={v} className="secondary" onClick={()=>open(v)}>{names[v]} <ArrowRight size={16}/></button>)}</div>}
  </section>

@@ -1,11 +1,11 @@
 import {useState,type ReactNode} from 'react'
 import {ArrowRight} from 'lucide-react'
-import {Code} from './codeblock'
+import {Code,type LocalExcerpt} from './codeblock'
 import {titles} from './content'
 import {excerpt,type Step} from './traceSteps'
 import type world from './worldSources.json'
 
-type SourceStep=Step & {worldFile?:keyof typeof world.sources}
+type SourceStep=Step & {worldFile?:keyof typeof world.sources,local?:LocalExcerpt}
 export function worldExcerpt(title:string,file:keyof typeof world.sources,from:number,to:number,active:number[],hint:string,...values:string[]):SourceStep {
   return {...excerpt(title,0,from,to,active,hint,...values),worldFile:file}
 }
@@ -40,7 +40,7 @@ function Sources({code,context}:{code:SourceStep[],context:string}) {
     <div className="gpuSourceTabs" role="group" aria-label="Фрагмент исходного кода">
       {code.map((s,i)=><button key={s.title} aria-pressed={part===i} onClick={()=>setPart(i)}>{s.title}</button>)}
     </div>
-    <Code key={part} s={current} worldFile={current.worldFile} motionId={context}/>
+    <Code key={part} s={current} worldFile={current.worldFile} local={current.local} motionId={context}/>
     <div className="gpuLineHint"><b>Строки {current.from}–{current.to}</b> {current.text}</div>
   </div>
 }

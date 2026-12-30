@@ -5,14 +5,12 @@ import {StageMesh,StageFace} from './stageMesh'
 export type Orbit=Camera & {panX:number,panY:number}
 const dot=(a:Point,b:Point)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 const regions=[[99,164,244],[149,137,233],[58,196,169],[236,175,84],[100,205,225],[242,139,112],[110,200,119]]
+export const regionColor=(chunk:number)=>regions[(chunk*3)%regions.length]
 
-// Same orthographic camera as VolumeView. A per-pixel depth and picking
-// buffer handles intersecting overhangs, cutout leaves and partially hidden
-// faces without relying on a GPU or a WebGL context in the offline viewer.
-export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:number,pixels:Uint8ClampedArray,
-                            depth=new Float32Array(w*h),owner=new Int32Array(w*h),fit=false){
-  const {world,low,top,front,faces,liquid}=mesh
-  const {left,right,back,atlas}=world
+// Keep framing and the native water sort identical on both rendering paths.
+export function stageProjection(mesh:StageMesh,cam:Orbit,w:number,h:number,fit:boolean){
+  const {world,low,top,front,faces}=mesh
+  const {left,right,back}=world
   const co=Math.cos(cam.a),si=Math.sin(cam.a),p=Math.cos(cam.b),up=Math.sin(cam.b)
   const X:Point=[co,0,-si],Y:Point=[si*up,-p,co*up],D:Point=[si*p,up,co*p]
   const center:Point=[(left+right)/2,(low+top)/2,(back+front)/2]
@@ -31,6 +29,16 @@ export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:numb
   }
   const scale=cam.z*Math.min((fit?.91:.87)*w/span(X),(fit?.89:.82)*h/height)
   const cx=w*(.5+cam.panX)-scale*dot(center,X),cy=h*(.5+cam.panY)-scale*midY
+  const edge=Math.min(.14,.55/scale)
+  return {X,Y,D,scale,cx,cy,edge,centerDepth:dot(center,D),depthSpan:span(D)}
+}
+
+// The software path also supplies depth and picking for the interactive lessons.
+export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:number,pixels:Uint8ClampedArray,
+                            depth=new Float32Array(w*h),owner=new Int32Array(w*h),fit=false,
+                            passes?:{accept:(face:StageFace)=>boolean,deferWater:boolean}){
+  const {faces,liquid,world:{atlas}}=mesh
+  const {X,Y,D,scale,cx,cy,edge}=stageProjection(mesh,cam,w,h,fit)
   const project=(point:Point):[number,number]=>[cx+scale*dot(point,X),cy+scale*dot(point,Y)]
   pixels.fill(0)
   depth.fill(-Infinity)
@@ -43,7 +51,6 @@ export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:numb
       ux:Y[v]/det,uy:-X[v]/det,vx:-Y[u]/det,vy:X[u]/det,du:D[u],dv:D[v]
     }
   })
-  const edge=Math.min(.14,.55/scale)
   function draw(f:StageFace,index:number){
     const {p,axis,sign,id,light}=f
     if(sign*D[axis]<.00001)return
@@ -52,7 +59,7 @@ export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:numb
     const startX=Math.max(0,Math.floor(sx-dx)),endX=Math.min(w,Math.ceil(sx+dx))
     const startY=Math.max(0,Math.floor(sy-dy)),endY=Math.min(h,Math.ceil(sy+dy))
     const base=dot(p,D)+D[axis]*sign*.5
-    const tile=f.layer*4*tileSize*tileSize,color=regions[(f.chunk*3)%regions.length]
+    const tile=f.layer*4*tileSize*tileSize,color=regionColor(f.chunk)
     for(let y=startY;y<endY;y++){
       let a=.5+uy*(y+.5-sy)+ux*(startX+.5-sx)
       let b=.5+vy*(y+.5-sy)+vx*(startX+.5-sx)
@@ -84,9 +91,15 @@ export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:numb
     }
   }
   // Solid pass, leaf mask, then native WaterDraw order from back to front.
-  for(let i=0;i<faces.length;i++)if(faces[i].id!==7&&faces[i].id!==9)draw(faces[i],i)
-  for(let i=0;i<faces.length;i++)if(faces[i].id===7)draw(faces[i],i)
-  for(const i of mesh.order(D))draw(liquid[i],faces.length+i)
+  // Both devices fit the full mesh, then filter only the opaque/cutout draws.
+  for(let i=0;i<faces.length;i++)
+    if(faces[i].id!==7&&faces[i].id!==9&&(!passes||passes.accept(faces[i])))draw(faces[i],i)
+  for(let i=0;i<faces.length;i++)
+    if(faces[i].id===7&&(!passes||passes.accept(faces[i])))draw(faces[i],i)
+  function drawWater(){
+    for(const i of mesh.order(D))draw(liquid[i],faces.length+i)
+  }
+  if(!passes?.deferWater)drawWater()
   function pick(x:number,y:number){
     if(x<0||x>=w||y<0||y>=h)return
     const index=owner[Math.floor(y)*w+Math.floor(x)]
@@ -95,5 +108,5 @@ export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:numb
   function exposed(point:Point,x:number,y:number){
     return x>=0&&y>=0&&x<w&&y<h&&dot(point,D)>=depth[Math.floor(y)*w+Math.floor(x)]-.06
   }
-  return {project,pick,scale,exposed}
+  return {project,pick,scale,exposed,drawWater}
 }

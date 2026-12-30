@@ -9,8 +9,12 @@ import {Roadmap} from './roadmap'
 import {BuildStep,FileStep} from './projectWalk'
 import {Lab} from './lab'
 import {SingleGpuLesson} from './singleGpuLesson'
+import {BufferLesson} from './bufferLesson'
+import {DualBufferLesson} from './dualBufferLesson'
 import {DualGpuLesson} from './dualGpuLesson'
+import {VoxelGpuLesson} from './voxelGpuLesson'
 import {Tour,Compute} from './guide'
+import {ProjectMap} from './projectMap'
 import {meshModes,VolumeView} from './volumeView'
 import recent from './recent.json'
 import stageSnippets from './stageSnippets.json'
@@ -18,6 +22,7 @@ import {Workflow,Boxes as CubeIcon,Activity,Mountain} from 'lucide-react'
 import {branchStages,parentSha,worldSha,worldStage,worldTotal} from './worldStages'
 
 const link=(f:string)=>repo+'/blob/'+worldSha+'/'+f
+const mapPage=hashes.indexOf('project-map')
 const added=recent.filter(f=>f.status==='added').length
 const blank=(kind:Kind,page:number):RecordItem=>({kind,id:'',status:kind==='issue'?1:0,tag:kind==='issue'?issueStages[1]:String(page>=5?page:0),title:'',body:'',rev:0})
 const fileGroup=(path:string)=>path.replace('MGPU-Voxels/','').replace('src/','').split('/').length<2?'Проект':path.replace('MGPU-Voxels/','').replace('src/','').split('/')[0]
@@ -73,6 +78,7 @@ function Editor({r,save,close,edit}:{r:RecordItem,save:(item:RecordItem)=>Promis
 export default function App(){
  const [recentOnly,setRecent]=useState(false),[labTab,pickLab]=useState(0)
  const [startMode,setStartMode]=useState(3)
+ const [subPath,setSubPath]=useState(''),[backToMap,setBackToMap]=useState('')
  const [page,setPage]=useState(0),[small,collapse]=useState(false),[menu,toggle]=useState(false),[seed,setSeed]=useState(17)
  const [modal,open]=useState(''),[draft,edit]=useState<RecordItem|null>(null),[records,replace]=useState<RecordItem[]>([]),[db,setDb]=useState('loading')
  const [filter,filterBy]=useState('Все'),[query,search]=useState(''),[term,find]=useState(''),[selected,select]=useState(''),[notice,announce]=useState('')
@@ -80,7 +86,11 @@ export default function App(){
  const tasks=rows.filter(r=>r.kind==='task'),issues=rows.filter(r=>r.kind==='issue').sort((a,b)=>+(a.status>=2)-+(b.status>=2)),files=rows.filter(r=>r.kind==='file'),notes=rows.filter(r=>r.kind==='note')
  const worldTasks=tasks.filter(r=>worldStage(r.id))
  const done=worldTasks.filter(t=>t.status===2).length,nactive=issues.filter(t=>t.status===0||t.status===1).length
- const go=(i:number)=>{location.hash=hashes[i];toggle(false);open('');filterBy('Все');select('');find('');setPage(i);pickLab(0);window.scrollTo(0,0)}
+ const go=(i:number)=>{
+  // Selecting the open lesson again should keep the step shown in the URL.
+  if(i!==page||!(i===mapPage||i===10))location.hash=hashes[i]
+  toggle(false);open('');filterBy('Все');select('');find('');setPage(i);pickLab(0);window.scrollTo(0,0)
+ }
  const load=()=>{
   try {replace(readRecords());setDb('ok')} catch {setDb('error')}
  }
@@ -90,9 +100,13 @@ export default function App(){
   return ()=>window.removeEventListener('storage',sync)
  },[])
  useEffect(()=>{
-  const hash=()=>{
-   const [key,stage]=location.hash.slice(1).split('/')
+  const hash=(event?:HashChangeEvent)=>{
+   const [key,...parts]=location.hash.slice(1).split('/')
+   const [stage]=parts
    const p=Math.max(0,hashes.indexOf(key))
+   const from=event?new URL(event.oldURL).hash:''
+   setBackToMap(/^#project-map(?:\/|$)/.test(from)&&p!==mapPage&&p!==0&&p!==4?from:'')
+   setSubPath(p===mapPage||p===10?parts.join('/'):'')
    setPage(p)
    setStartMode(key==='greedy'&&meshModes.includes(stage)?meshModes.indexOf(stage):3)
    pickLab(0);filterBy('Все');select(p===1?stage||'':'');find('');window.scrollTo(0,0)
@@ -133,12 +147,12 @@ export default function App(){
  const shownFiles=files.filter(r=>!recentOnly||recent.some(f=>f.filename===r.title))
  const groups=Array.from(new Set(shownFiles.map(r=>r.tag))).sort((a,b)=>files.filter(r=>r.tag===b).length-files.filter(r=>r.tag===a).length)
  const visible=files.filter(r=>(!recentOnly||recent.some(f=>f.filename===r.title))&&(filter==='Все'||r.tag===filter)&&r.title.toLowerCase().includes(term.toLowerCase()))
- const waterTab=/течени|watersimulation|поток воды/i.test(query)?'/flow':
+ const waterTab=/течени|растека|watersimulation|поток воды|плотин|перелив|напор|tickwater|wakewater|waterlevel/i.test(query)?'/flow':
    /погод|ветер|дожд|снег|водопад|брызг|осадк|weather/i.test(query)?'/weather':''
  const found=rows.filter(r=>{
    const w=worldStage(r.id)
    const sources=w&&!w.code?stageSnippets[w.build].map(s=>s.title+' '+s.path).join(' '):w?.code?.file
-   return [r.title,r.body,r.tag,w?.number,w?.intro,sources,r.id==='world-8'?'Weather дождь снег водопады брызги осадки ветер течение воды поток воды WaterSimulation':''].join(' ').toLowerCase().includes(query.toLowerCase())
+   return [r.title,r.body,r.tag,w?.number,w?.intro,sources,r.id==='world-8'?'Weather дождь снег водопады брызги осадки ветер течение воды поток воды растекание воды по блокам плотина перелив напор WaterSimulation TickWater WakeWater WaterLevel':''].join(' ').toLowerCase().includes(query.toLowerCase())
  })
  const changeFor=(r:RecordItem)=>{const change=recentOnly&&recent.find(f=>f.filename===r.title);return change?{...r,status:change.status==='added'?0:1,body:fileDelta(change)}:fileRows.find(x=>x.id===r.id)||r}
  const stage=pipeline.find(r=>r[0]===term)
@@ -147,22 +161,23 @@ export default function App(){
  return <div className={'app '+(small?'small ':'')+(menu?'menu':'')}>
  {menu&&<button className="veil" aria-label="Закрыть меню" onClick={()=>toggle(false)}/>}
  <aside><button className="brand" onClick={()=>go(0)}><img src="./favicon.svg" alt="" width={32} height={34}/><strong>MGPU-Voxels</strong></button>
- <nav><h4>Проект</h4>{nav([0,10,14,15,1,2,3,4])}<div className="rule"/><h4>Алгоритмы</h4>{nav([5,6,7])}
+ <nav><h4>Проект</h4>{nav([0,mapPage,10,14,17,15,18,16,1,2,3,4])}<div className="rule"/><h4>Алгоритмы</h4>{nav([5,6,7])}
  {!!worldTasks.length&&<button className={page===1&&worldStage(selected)?'active':''} onClick={()=>chooseStage(worldTasks[0].id)} title="Генерация мира"><Mountain/><span>Генерация мира</span></button>}
  {nav([8,11,12,9,13])}</nav>
  <div className="bottom"><a href={repo+'/tree/feature/voxels-new'} target="_blank" rel="noreferrer" title="GitHub"><Github/><span>Репозиторий</span><ExternalLink size={15}/></a></div>
  </aside>
  <div className="main"><header><button className="icon desktop" aria-label={small?'Развернуть меню':'Свернуть меню'} onClick={()=>collapse(!small)}><PanelLeft/></button><button aria-label="Открыть меню" className="icon mobile" onClick={()=>toggle(true)}><Menu/></button><span className="divider"/><a className="repo" href={repo} target="_blank" rel="noreferrer">Multi-GPU-Render-DX12</a><ChevronRight size={15} className="crumb"/><span className="current">{titles[page]}</span>
  <button className="search" aria-label="Поиск по проекту" onClick={()=>{search('');open('search')}}><Search size={17}/><span>Поиск по проекту</span><kbd>Ctrl K</kbd></button><button className="icon" aria-label="Справка" onClick={()=>open('info')}><CircleHelp size={20}/></button></header>
- <main><div className="pagehead"><div className="headline"><h1>{page===0?'Обзор проекта':page===14?'Рендер на одной видеокарте':page===15?'Рендер на двух видеокартах':titles[page]}</h1>{page===0&&<button title="Информация о ветке" className="branch" onClick={()=>open('info')}><GitBranch size={16}/>feature/voxels-new</button>}</div><button className="primary add" onClick={add} aria-label={page===2?'Добавить ошибку':page===1?'Добавить этап':page===3?'Добавить файл':page>=4?'Новая заметка':'Новая запись'}><Plus size={19}/><span>{page===2?'Добавить ошибку':page===1?'Добавить этап':page===3?'Добавить файл':page>=4?'Новая заметка':'Новая запись'}</span></button></div>
+ <main><div className="pagehead"><div className="headline"><h1>{page===0?'Обзор проекта':page===14?'Рендер на одной видеокарте':page===15?'Рендер на двух видеокартах':page===16?'MGPU-Voxels на двух видеокартах':titles[page]}</h1>{page===0&&<button title="Информация о ветке" className="branch" onClick={()=>open('info')}><GitBranch size={16}/>feature/voxels-new</button>}</div><button className="primary add" onClick={add} aria-label={page===2?'Добавить ошибку':page===1?'Добавить этап':page===3?'Добавить файл':page>=4?'Новая заметка':'Новая запись'}><Plus size={19}/><span>{page===2?'Добавить ошибку':page===1?'Добавить этап':page===3?'Добавить файл':page>=4?'Новая заметка':'Новая запись'}</span></button></div>
  {db==='error'&&<div className="error">Браузер не открыл локальное хранилище. Просмотр доступен, сохранение отключено. <button onClick={load}>Повторить</button></div>}
  {page!==0&&<p className="subtitle">{page===1&&worldStage(selected)?`Генерация мира · В приложении реализовано ${branchStages} из ${worldTotal} подэтапов.`:tips[page]}</p>}
+ {backToMap&&page!==10&&<a href={backToMap} className="textlink worldLink"><Workflow size={16}/>Вернуться к схеме проекта</a>}
  {(page===7||page===11)&&worldTasks.some(r=>r.id===(page===7?'world-5':'world-3'))&&
  <button className="textlink worldLink" onClick={()=>chooseStage(page===7?'world-5':'world-3')}>
    <Mountain size={17}/>{page===7?'6.5.5 · Открыть карты биомов и климата':'6.5.3 · Подгрузка по трём осям'}<ChevronRight size={16}/>
  </button>}
  {page===0&&<><Scene seed={seed} setSeed={setSeed} overview/>
- <section className="card shortcuts">{[[10,'Как устроено','От запуска до Present'],[5,'Greedy Meshing','Разобрать меш в 3D'],[6,'Чанки','Изменить мир в 3D'],[13,'Профайлер','Сравнить CPU и GPU']].map(([n,name,caption])=>{const Icon=icons[+n];return <button key={n} onClick={()=>go(+n)}><Icon/><span><b>{name}</b><small>{caption}</small></span><ChevronRight size={16}/></button>})}</section>
+ <section className="card shortcuts">{[[mapPage,'Схема проекта','От запуска до кадра'],[5,'Greedy Meshing','Разобрать меш в 3D'],[6,'Чанки','Изменить мир в 3D'],[13,'Профайлер','Сравнить CPU и GPU']].map(([n,name,caption])=>{const Icon=icons[+n];return <button key={n} onClick={()=>go(+n)}><Icon/><span><b>{name}</b><small>{caption}</small></span><ChevronRight size={16}/></button>})}</section>
  <div className="dashboard">{roadmap}<div className="card panel logs"><div className="split"><h2><Bug/>Ошибки сборки</h2>{to(2,'Все ошибки')}</div>{issues.slice(0,3).map(r=>bugrow(r,true))}{!issues.length&&<p>Журнал пуст.</p>}</div></div>
  <div className="card panel"><div className="split"><h2><FileCode2/>Изменённые файлы</h2>{to(3,'Все файлы ('+files.length+')')}</div>{files.filter(r=>/(WorldSave|Weather|TerrainFeatures|VoxelTerrain)\.cpp$/.test(r.title)).map(r=><button key={r.id} className="listrow file" onClick={()=>edit(r)}><FileText/><span className="title">{r.title}</span><code>{r.body.split('\n')[0].slice(0,20)}</code>{badge(r)}</button>)}</div></>}
  {page===1&&<Roadmap tasks={tasks} selected={selected} edit={edit} choose={chooseStage} go={go} seed={seed} setSeed={setSeed}/>}
@@ -176,8 +191,12 @@ export default function App(){
  {page===4&&<>{tabs(['Все','Проект',...titles.slice(5)])}{cards(notes.filter(r=>filter==='Все'||filter===(+r.tag?titles[+r.tag]:'Проект')).reverse())}</>}
  {page===9&&<button className="textlink worldLink" onClick={()=>go(14)}>Как работает рендер на одной видеокарте<ChevronRight size={16}/></button>}
  {page===14&&<SingleGpuLesson go={go}/>}
+ {page===17&&<BufferLesson go={go}/>}
  {page===15&&<DualGpuLesson go={go}/>}
- {page===10&&<Tour go={go}/>}
+ {page===18&&<DualBufferLesson go={go}/>}
+ {page===16&&<VoxelGpuLesson go={go}/>}
+ {page===mapPage&&<ProjectMap key={subPath} start={subPath}/>}
+ {page===10&&<Tour key={subPath} path={subPath} backToMap={backToMap} go={go}/>}
  {page===11&&<Tour start={5} compact go={go}/>}
  {page===12&&<Compute go={go}/>}
  {page===13&&<Tour start={7} compact go={go}/>}
@@ -187,7 +206,7 @@ export default function App(){
  {page===6&&<><div className="tabs volumeTabs"><button className={labTab===0?'on':''} onClick={()=>pickLab(0)}><CubeIcon size={16}/>3D-модель</button><button className={labTab===1?'on':''} onClick={()=>pickLab(1)}><Layers size={16}/>Срез 2D</button><button onClick={()=>chooseStage('step-2/code')}><Code2 size={16}/>Пошаговый разбор 2D</button></div>
  {labTab===0?<VolumeView key={page} world seed={seed}/>:<Lab key={page} page={page} seed={seed} setSeed={setSeed}/>}</>}
  {page>=7&&page<=9&&<Lab key={page} page={page} seed={seed} setSeed={setSeed}/>}
- {page>=5&&<><div className="split"><h2>Заметки</h2><a className="textlink" target="_blank" rel="noreferrer" href={link((page===15?'':'MGPU-Voxels/')+(page>=10?'':page===9?'src/Rendering/':'src/Voxels/')+lessons[page-5][1])}>{short(lessons[page-5][1])}<ExternalLink size={15}/></a></div>{cards(notes.filter(n=>+n.tag===page).reverse())}</>}
+ {page>=5&&<><div className="split"><h2>Заметки</h2><a className="textlink" target="_blank" rel="noreferrer" href={link((page===15||page===18?'':'MGPU-Voxels/')+(page>=10?'':page===9?'src/Rendering/':'src/Voxels/')+lessons[page-5][1])}>{short(lessons[page-5][1])}<ExternalLink size={15}/></a></div>{cards(notes.filter(n=>+n.tag===page).reverse())}</>}
  </main></div>
  {draft&&<Editor r={draft} save={save} close={()=>edit(null)} edit={edit}/>}
  {modal==='search'&&<Modal title="Поиск по проекту" close={()=>open('')}><input autoFocus value={query} onChange={e=>search(e.target.value)} placeholder="Раздел, файл, ошибка или заметка"/><div className="results">{titles.map((t,i)=>t.toLowerCase().includes(query.toLowerCase())&&<button className="listrow" key={i} onClick={()=>go(i)}>{t}<small>Раздел</small></button>)}{found.map(r=><button className="listrow" key={r.id} onClick={()=>{if(r.kind==='task')chooseStage(r.id+(r.id==='world-8'?waterTab:''));else{open('');edit(r)}}}>{worldStage(r.id)?.number} {r.kind==='file'?short(r.title):r.title}<small>{kinds[r.kind]}</small></button>)}{!found.length&&!titles.some(t=>t.toLowerCase().includes(query.toLowerCase()))&&<p>Ничего не найдено</p>}</div></Modal>}

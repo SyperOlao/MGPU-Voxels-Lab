@@ -8,9 +8,9 @@ import world from './worldSources.json'
 function highlight(line:string){
  return line.split(/(\b(?:if|for|else|const|static_cast|auto|continue|return|while|constexpr|int|double|void|bool|true|false|unsigned|float|DWORD)\b|\b[\w]+(?=\()|\b(?:0x[\da-f]+|\d+(?:\.\d+)?)[fu]?\b)/g).map((token,i)=>i%2?<span key={i} className={/^\d/.test(token)?'literal':/^[A-Z]/.test(token)||/^(?:assert|fill_n|all_of|min|max|floor|abs|size|reset|push_back|insert|end)$/.test(token)?'func':'keyword'}>{token}</span>:token)
 }
-type LocalExcerpt={path:string,lines:string[],preview?:boolean}
+export type LocalExcerpt={path:string,lines:string[],preview?:boolean}
 export function Code({s,follow,worldFile,local,motionId}:{s:Step,follow?:string,worldFile?:keyof typeof world.sources,local?:LocalExcerpt,motionId?:string}){
- const src=worldFile?{path:worldFile.startsWith('src/')||worldFile==='Source.cpp'||worldFile==='CMakeLists.txt'?worldFile:'src/Voxels/'+worldFile,file:worldFile,lines:world.sources[worldFile]}:snippets[s.source]
+ const src=worldFile?{path:worldFile.includes('/')||worldFile==='Source.cpp'||worldFile==='CMakeLists.txt'?worldFile:'src/Voxels/'+worldFile,file:worldFile,lines:world.sources[worldFile]}:snippets[s.source]
  const data:Partial<Record<number,string>>=src.lines
  const raw=local?.lines??Array.from({length:s.to-s.from+1},(_,i)=>data[s.from+i]||'')
  const indent=Math.min(...raw.filter(x=>x.trim()).map(x=>x.search(/\S/)))

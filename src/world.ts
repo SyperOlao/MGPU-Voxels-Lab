@@ -62,6 +62,13 @@ export function precipitation(mode:number,{temperature,humidity}:{temperature:nu
   }
 }
 
+// Weather::Splash for a single impact. A drop of zero denotes a raindrop.
+export function splash(drop:number,water:boolean){
+  const fall=drop>0
+  const strength=Math.sqrt(Math.min(drop,32))
+  return {spray:fall?3+Math.floor(2*strength):water?0:1,ring:water,foam:fall&&water}
+}
+
 export const requests=['Без изменений','Правка блока','Выгрузка и возврат','Другой мир']
 export function tickets(scenario:number) {
   const sent=[1,8,1]
