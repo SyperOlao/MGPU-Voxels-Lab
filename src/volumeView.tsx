@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Boxes,RotateCcw,Plus,Minus,Undo2,Maximize2,Minimize2,ExternalLink} from 'lucide-react'
-import {Camera,Point,Face,ScreenFace,affected,buildVolume,chunkLabel,chunkOf,generateCells,lookup,materials,pack,paintVolume,pick} from './volume'
+import {Camera,Point,Face,affected,buildVolume,chunkLabel,chunkOf,generateCells,lookup,materials,pack,pick} from './volume'
+import {useVolumeCanvas} from './useVolumeCanvas'
 import {ChunkLesson} from './chunkLesson'
 import {GreedyRunner} from './greedyRunner'
 import {BinaryWalk,CullingWalk} from './meshWalk'
@@ -25,7 +26,7 @@ export function VolumeView({world=false,seed=17,startMode=3}:{world?:boolean,see
  const [assemblyIndex,focusAssembly]=useState<number|null>(null)
  const [history,save]=useState<Change[]>([]),[tool,setTool]=useState(0),[mat,paint]=useState(3),[view,setView]=useState<Face|null>(null),[error,warn]=useState('')
  const [full,expand]=useState(false)
- const canvas=useRef<HTMLCanvasElement>(null),hits=useRef<ScreenFace[]>([]),drag=useRef<{x:number,y:number,cam:Camera,moved:boolean}|null>(null)
+ const drag=useRef<{x:number,y:number,cam:Camera,moved:boolean}|null>(null)
  const {cells,model}=useMemo(()=>{
   const cells=generateCells(pattern,world,seed)
   for(const a of history)cells[pack(...a.point)]=a.after
@@ -50,14 +51,7 @@ export function VolumeView({world=false,seed=17,startMode=3}:{world?:boolean,see
   reset();setCodeTab(0);setMode(k)
   setCam(initCam)
  }
- useEffect(()=>{
-  const c=canvas.current
-  if(!c)return
-  let id=0
-  const draw=()=>{cancelAnimationFrame(id);id=requestAnimationFrame(()=>{hits.current=paintVolume(c,model,cam,{world,gap,mode,dirty,selected:pos})})}
-  const watch=new ResizeObserver(draw);watch.observe(c);draw()
-  return ()=>{watch.disconnect();cancelAnimationFrame(id)}
- },[model,cam,gap,mode,dirty,pos,world,full])
+ const {canvas,hits}=useVolumeCanvas(model,cam,{world,gap,mode,dirty,selected:pos},false)
  useEffect(()=>{if(!full)return
  const fn=(e:KeyboardEvent)=>{if(e.key==='Escape')expand(false)}
  document.body.style.overflow='hidden';window.addEventListener('keydown',fn)

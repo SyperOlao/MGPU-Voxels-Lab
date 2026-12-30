@@ -3,7 +3,7 @@ import {Box,Boxes,Grid3x3,Maximize2,Minimize2,Plus,Minus,RotateCcw,Triangle,Shuf
 import {generate,paint} from './terrain'
 import {landscape,landscapes,drawWeather,type Sky} from './landscape'
 import {landscapeGL} from './landscapeGL'
-import {renderStage,type Orbit} from './stageRender'
+import {renderStage,weatherFrame,type Orbit} from './stageRender'
 import {revealBuffer} from './motionScene'
 export function Seed({seed,setSeed}:{seed:number,setSeed:(n:number)=>void}){
  return <label className="seed"><span>Seed</span><input aria-label="Seed" key={seed} inputMode="numeric" defaultValue={seed} style={{width:Math.max(31,String(seed).length*9+8)}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{let n=Number(e.target.value);if(!/^\d+$/.test(e.target.value)||n>4294967295)e.target.value=String(seed);else setSeed(n)}}/><button aria-label="Случайный seed" title="Случайный seed" onClick={()=>setSeed(Math.floor(Math.random()*99999))}><Shuffle size={16}/></button></label>
@@ -18,11 +18,11 @@ export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
  const view=useRef(initial),redraw=useRef<()=>void>(()=>{})
  const renderer=useRef<ReturnType<typeof landscapeGL>>(undefined)
  const [software,setSoftware]=useState(false)
- const effects=useRef<HTMLCanvasElement>(null),weatherTime=useRef(0)
+ const effects=useRef<HTMLCanvasElement>(null),weatherTime=useRef({value:0})
  const [preset,pick]=useState(overview?0:4),[mode,modeSet]=useState(0),[full,expand]=useState(false)
  const index=weather?.index??preset,sky=weather?.sky
  const model=useMemo(()=>index<3?landscape(seed,index):{...generate(seed,index===3),chunks:4},[seed,index])
- const gpu=overview&&!sky&&!software&&'mesh' in model
+ const gpu=!software&&'mesh' in model
  useEffect(()=>{
   if(!gpu||!('mesh' in model))return
   const canvas=ref.current!
@@ -40,6 +40,7 @@ export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
  useEffect(()=>{
   const canvas=ref.current!
   let frame=0
+  let weatherDepth:Float32Array|undefined
   let buffers:{image:ImageData,depth:Float32Array<ArrayBuffer>,owner:Int32Array<ArrayBuffer>}|undefined
   let release:(()=>void)|undefined
   const render=()=>{
@@ -55,16 +56,24 @@ export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
        :Math.max(1.5,Math.min(2,window.devicePixelRatio))
      const w=Math.round(width*ratio),h=Math.round(height*ratio)
      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-     if(gpu){renderer.current?.draw(cam,mode,w,h);return}
-     const ctx=canvas.getContext('2d')!
-     if(!buffers||buffers.image.width!==w||buffers.image.height!==h)
-       buffers={image:ctx.createImageData(w,h),depth:new Float32Array(w*h),owner:new Int32Array(w*h)}
-     const {image,depth,owner}=buffers
-     const result=renderStage(model.mesh,cam,mode,w,h,image.data,depth,owner,true)
-     ctx.putImageData(image,0,0)
+     let result:Parameters<typeof drawWeather>[1]
+     if(gpu){
+       const view=renderer.current?.draw(cam,mode,w,h)
+       if(!view||!sky)return
+       const weather=weatherFrame(model.mesh,view,w,h,weatherDepth)
+       weatherDepth=weather.depth
+       result=weather
+     }else{
+       const ctx=canvas.getContext('2d')!
+       if(!buffers||buffers.image.width!==w||buffers.image.height!==h)
+         buffers={image:ctx.createImageData(w,h),depth:new Float32Array(w*h),owner:new Int32Array(w*h)}
+       const {image,depth,owner}=buffers
+       result=renderStage(model.mesh,cam,mode,w,h,image.data,depth,owner,true)
+       ctx.putImageData(image,0,0)
+     }
      if(sky&&effects.current){
        if(effects.current.width!==w||effects.current.height!==h){effects.current.width=w;effects.current.height=h}
-       release=drawWeather(effects.current,result,model,sky,seed,weatherTime)
+       release=drawWeather(effects.current,result,model,sky,seed,weatherTime.current)
      }
      return
    }

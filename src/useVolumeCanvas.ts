@@ -11,6 +11,7 @@ export function useVolumeCanvas(model:Volume,camera:Camera,options:DrawOptions,a
   const current=useRef({camera,options})
   const renderer=useRef<ReturnType<typeof volumeGL>>(undefined)
   useLayoutEffect(()=>{
+    if(!canvas.current)return
     // Small teaching examples draw faster directly on their 2D canvas.
     const gpu=model.faces.length>1000?volumeGL(model.faces.length):undefined
     renderer.current=gpu

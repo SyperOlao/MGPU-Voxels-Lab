@@ -68,6 +68,16 @@ for(const i of [0,1,2]){
   assert.ok(scene.count>0&&scene.blocks>0)
   assert.equal(scene.mesh.world.right-scene.mesh.world.left+1,48)
   assert.equal(scene.mesh.world.front-scene.mesh.world.back+1,32)
+  // The weather layer keeps the large viewport's coordinates while its
+  // depth-only pass matches the software renderer at the sampled size.
+  const cam={a:.71,b:.455,z:1,panX:0,panY:0}
+  const large=world.stageProjection(scene.mesh,cam,800,480,true)
+  const weather=world.weatherFrame(scene.mesh,large,800,480)
+  const depth=new Float32Array(400*240)
+  world.renderStage(scene.mesh,cam,0,400,240,new Uint8ClampedArray(depth.length*4),depth,undefined,true)
+  assert.deepEqual(weather.depth,depth)
+  assert.equal(weather.scale,large.scale)
+  assert.equal(world.weatherFrame(scene.mesh,large,800,480,depth).depth,depth)
 }
 for(let volume=1;volume<=32;volume++){
   for(let step=0;step<=6;step++){

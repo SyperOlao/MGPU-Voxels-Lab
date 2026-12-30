@@ -44,19 +44,31 @@ export function pickStagePixel(mesh:StageMesh,view:Projection,x:number,y:number)
   return rasterize(mesh,pixel,0,1,1,new Uint8ClampedArray(4),new Float32Array(1),new Int32Array(1)).pick(0,0)
 }
 
+// Rain only needs to know which side of the terrain a particle is on.
+// Sample depth at a bounded resolution without reading WebGL back to JS.
+export function weatherFrame(mesh:StageMesh,view:Projection,w:number,h:number,previous?:Float32Array){
+  const step=Math.max(1,Math.ceil(Math.sqrt(w*h/160000)))
+  const width=Math.ceil(w/step),height=Math.ceil(h/step)
+  const depth=previous?.length===width*height?previous:new Float32Array(width*height)
+  const small={...view,scale:view.scale/step,cx:view.cx/step,cy:view.cy/step}
+  const {exposed}=rasterize(mesh,small,0,width,height,null,depth,null)
+  return {depth,project:view.project,scale:view.scale,exposed:(p:Point,x:number,y:number)=>
+    exposed(p,x/step,y/step)}
+}
+
 // The software path also supplies depth and picking for the interactive lessons.
 export function renderStage(mesh:StageMesh,cam:Orbit,mode:number,w:number,h:number,pixels:Uint8ClampedArray,
                             depth=new Float32Array(w*h),owner=new Int32Array(w*h),fit=false,passes?:Passes){
   return rasterize(mesh,stageProjection(mesh,cam,w,h,fit),mode,w,h,pixels,depth,owner,passes)
 }
 
-function rasterize(mesh:StageMesh,view:Projection,mode:number,w:number,h:number,pixels:Uint8ClampedArray,
-                   depth:Float32Array,owner:Int32Array,passes?:Passes){
+function rasterize(mesh:StageMesh,view:Projection,mode:number,w:number,h:number,pixels:Uint8ClampedArray|null,
+                   depth:Float32Array,owner:Int32Array|null,passes?:Passes){
   const {faces,liquid,world:{atlas}}=mesh
   const {X,Y,D,scale,cx,cy,edge,project}=view
-  pixels.fill(0)
+  pixels?.fill(0)
   depth.fill(-Infinity)
-  owner.fill(-1)
+  owner?.fill(-1)
   // The inverse of the projected unit square is common to all parallel faces.
   const transforms=uvAxes.map(([u,v])=>{
     const det=(X[u]*Y[v]-X[v]*Y[u])*scale
@@ -85,6 +97,7 @@ function rasterize(mesh:StageMesh,view:Projection,mode:number,w:number,h:number,
         const t=tile+4*((a*tileSize|0)+tileSize*(tileSize-1-(b*tileSize|0)))
         const alpha=atlas[t+3]
         if(!alpha)continue
+        if(!pixels||!owner){depth[i]=d;continue}
         const shade=mode===1&&(a<edge||b<edge||a>1-edge||b>1-edge)?light*.54:light
         const r=(f.highlight?225+atlas[t]*.16:mode===2?color[0]:atlas[t])*shade
         const g=(f.highlight?138+atlas[t+1]*.2:mode===2?color[1]:atlas[t+1])*shade
@@ -112,11 +125,12 @@ function rasterize(mesh:StageMesh,view:Projection,mode:number,w:number,h:number,
   for(let i=0;i<faces.length;i++)
     if(faces[i].id===7&&(!passes||passes.accept(faces[i])))draw(faces[i],i)
   function drawWater(){
+    if(!pixels){for(const face of liquid)draw(face,0);return}
     for(const i of mesh.order(D))draw(liquid[i],faces.length+i)
   }
   if(!passes?.deferWater)drawWater()
   function pick(x:number,y:number){
-    if(x<0||x>=w||y<0||y>=h)return
+    if(!owner||x<0||x>=w||y<0||y>=h)return
     const index=owner[Math.floor(y)*w+Math.floor(x)]
     return index>=faces.length?liquid[index-faces.length]:faces[index]
   }

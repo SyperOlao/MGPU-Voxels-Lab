@@ -62,7 +62,7 @@ function pack(data:Float32Array,i:number,f:StageFace){
   data[k++]=color[0]/255;data[k++]=color[1]/255;data[k]=color[2]/255
 }
 
-// Weather and the multi-GPU lesson still use full CPU depth buffers.
+// The multi-GPU lesson still uses full CPU depth and ownership buffers.
 export function landscapeGL(canvas:HTMLCanvasElement,mesh:StageMesh,fit=true){
   const gl=canvas.getContext('webgl2',{antialias:false,failIfMajorPerformanceCaveat:true})
   if(!gl)return

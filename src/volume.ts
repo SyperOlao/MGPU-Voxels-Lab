@@ -233,10 +233,11 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
   const [U,V]=uvAxes[f.axis]
   const i=q?f.p[U]-q.u:0,j=q?f.p[V]-q.v:0
   const width=q?.w??1,height=q?.h??1,flip=f.axis===0&&f.sign<0
+  if(selected&&selected.every((a,k)=>a===f.p[k]))mark=t
   if(batch&&!inCell){
    // Equation of the whole quad's diagonal in this unit cell's coordinates.
    const du=triangles?(flip?-1:1)/width:0,dv=triangles?-1/height:0
-   batch.face(t,base,assembly&&hot?1:shade,edges,hot,completed,du,dv,
+   batch.face(t,base,assembly&&hot?1:shade,edges,hot,completed,world,du,dv,
      triangles?du*i+dv*j+Number(flip):1)
    return
   }
@@ -281,7 +282,6 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
    ctx.lineTo(xx[j]+(xx[next]-xx[j])*progress,yy[j]+(yy[next]-yy[j])*progress)
    ctx.strokeStyle=side.visible?'#007968':'#d13b39';ctx.lineWidth=3;ctx.stroke()
   }
-  if(selected&&selected.every((a,k)=>a===f.p[k]))mark=t
  }
  screen.sort(byDepth).forEach(drawFace)
  batch?.flush(ctx,r)

@@ -26,8 +26,8 @@ export const clearSky:Sky={mode:0,intensity:70,angle:25,speed:2,falls:false,paus
 
 // Canvas preview. Use the same climate targets, wind axes and fall speeds as
 // Weather::Tick. Track the first occupied cell in each column for collisions.
-export function drawWeather(canvas:HTMLCanvasElement,frame:ReturnType<typeof renderStage>,
-  scene:ReturnType<typeof landscape>,sky:Sky,seed:number,time:{current:number}){
+export function drawWeather(canvas:HTMLCanvasElement,frame:Pick<ReturnType<typeof renderStage>,'project'|'scale'|'exposed'>,
+  scene:ReturnType<typeof landscape>,sky:Sky,seed:number,time:{value:number,last?:number}){
   const ctx=canvas.getContext('2d')!,{width,height}=canvas
   const {mesh,climate}=scene,{left,right,front,back,block}=mesh.world
   const {project,scale,exposed}=frame
@@ -60,15 +60,18 @@ export function drawWeather(canvas:HTMLCanvasElement,frame:ReturnType<typeof ren
     return {x:left+random()*47,z:back+random()*31,phase:random(),flake,
       speed:flake?1.7+1.6*random():23+11*random()}
   })
-  let animation=0,t=time.current,last:number|undefined
+  let animation=0,t=time.value,first=true
+  const moving=!sky.paused&&(particles.length>0||!!fall)
   function paint(now:number){
-    if(!sky.paused&&(particles.length||fall))animation=requestAnimationFrame(paint)
-    if(last!==undefined){
-      if(now-last<32)return
-      t+=motionDelta(now,last)/1000
-      time.current=t
+    if(moving)animation=requestAnimationFrame(paint)
+    if(moving&&time.last!==undefined){
+      // Reproject immediately on a camera change, otherwise keep the 30 Hz cap.
+      if(!first&&now-time.last<32)return
+      t+=motionDelta(now,time.last)/1000
+      time.value=t
     }
-    last=now
+    first=false
+    time.last=moving?now:undefined
     ctx.clearRect(0,0,width,height)
     function stroke(p:Point,q:Point,color:string,r:number){
       const [x,y]=project(p)

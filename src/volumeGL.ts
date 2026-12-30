@@ -33,6 +33,7 @@ out vec4 color;
 void main(){
   bool hot = (flags & 16) != 0;
   bool done = (flags & 32) != 0;
+  bool world = (flags & 64) != 0;
   vec3 rgb = fill;
   float dist = abs(line) / max(length(vec2(dFdx(line), dFdy(line))), 0.000001);
   vec3 ink = hot ? vec3(23,50,76) : vec3(43,71,101);
@@ -50,6 +51,7 @@ void main(){
   vec3 border = hot ? (done ? vec3(0,100,83) : vec3(148,65,12))
                     : (done ? vec3(26,55,94) : vec3(28,64,107));
   float alpha = hot ? 1.0 : done ? 0.8 : 0.45;
+  if (world) { border = vec3(25,52,97); width = 0.7; alpha = 0.333; }
   color = vec4(mix(rgb, border/255.0, alpha*clamp(0.5 + ratio*width*0.5 - edge, 0.0, 1.0)), 1.0);
 }`
 
@@ -75,7 +77,7 @@ export function volumeGL(capacity:number){
   let cursor=0
   return {
     available:()=>!gl.isContextLost(),
-    face(t:ScreenFace,base:string,shade:number,edges:number,hot:boolean,done:boolean,
+    face(t:ScreenFace,base:string,shade:number,edges:number,hot:boolean,done:boolean,world:boolean,
          du:number,dv:number,bias:number){
       data[cursor++]=t.x;data[cursor++]=t.y
       data[cursor++]=t.ux;data[cursor++]=t.uy
@@ -84,7 +86,7 @@ export function volumeGL(capacity:number){
       data[cursor++]=(rgb>>16)*shade
       data[cursor++]=(rgb>>8&255)*shade
       data[cursor++]=(rgb&255)*shade
-      data[cursor++]=edges+(hot?16:0)+(done?32:0)
+      data[cursor++]=edges+(hot?16:0)+(done?32:0)+(world?64:0)
       data[cursor++]=du;data[cursor++]=dv;data[cursor++]=bias
     },
     flush(ctx:CanvasRenderingContext2D,r:number){
