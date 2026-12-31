@@ -56,14 +56,14 @@ function World({e,step,change}:ViewProps){
 function Terrain({e,step}:ViewProps){
  const {u,v,h,ns,r,s}=terrainInfo(e),p=step.phase
  return <><svg viewBox="0 0 356 222" className="sampleSvg" aria-label="Узлы, интерполяция и столбец блоков" role="img">
- {range(11).map(k=><path key={k} d={'M26 '+(26+k*17)+'H196 M'+(26+k*17)+' 26V196'} stroke="#cadbf3" fill="none"/>)}
+ {range(11).map(k=><path key={k} d={'M26 '+(26+k*17)+'H196 M'+(26+k*17)+' 26V196'} stroke="var(--edge)" fill="none"/>)}
  {p>=2&&<path d="M26 26H196M26 196H196" stroke="#3175ef" strokeWidth="3"/>}
  {p>=3&&<path data-draw="" data-motion="0 0.63" d={'M'+(26+u*17)+' 26V196'} stroke="#2478ea" strokeWidth="3"/>}
  {ns.map((n,k)=><g key={k} transform={'translate('+(26+k%2*170)+','+(26+Math.floor(k/2)*170)+')'}><circle r="14" fill="#23467c"/><text fill="white" fontSize="13" textAnchor="middle" y="5">{p>=1?n:'?'}</text></g>)}
- {p>=2&&[r,s].map((n,k)=><g key={k} transform={'translate('+(26+u*17)+','+(26+k*170)+')'}><circle r="5" fill="#2866ee"/><text fill="#1652be" fontWeight="600" fontSize="14" x={u>7?-30:7} y={k?-12:21}>{n/10}</text></g>)}
+ {p>=2&&[r,s].map((n,k)=><g key={k} transform={'translate('+(26+u*17)+','+(26+k*170)+')'}><circle r="5" fill="#2866ee"/><text fill="var(--link)" fontWeight="600" fontSize="14" x={u>7?-30:7} y={k?-12:21}>{n/10}</text></g>)}
  <circle cx={26+17*u} cy={26+17*v} r="6" fill="#ff9139" stroke="#fff" strokeWidth="2"/>
- {range(16).map(k=><g key={k}><rect x="260" y={187-k*11.3} rx="2" width="54" height="10" fill={p===4&&k<h?k===h-1?'#29b68c':k>=h-3?'#b67c50':'#8599b3':'#d7e4f6'}/>{[0,15,h].includes(k)&&<text x="322" y={196-k*11.3} fontSize="12" fill="#556a89">{k}</text>}</g>)}
- <text x="287" y="216" fontSize="13" fill="#52678a" textAnchor="middle">{p>=3?'h = '+h:'ось Y'}</text>
+ {range(16).map(k=><g key={k}><rect x="260" y={187-k*11.3} rx="2" width="54" height="10" fill={p===4&&k<h?k===h-1?'#29b68c':k>=h-3?'#b67c50':'#8599b3':'var(--diagram-cell)'}/>{[0,15,h].includes(k)&&<text x="322" y={196-k*11.3} fontSize="12" fill="var(--secondary)">{k}</text>}</g>)}
+ <text x="287" y="216" fontSize="13" fill="var(--secondary)" textAnchor="middle">{p>=3?'h = '+h:'ось Y'}</text>
  </svg><div className="viewHint">Оранжевая точка — выбранный столбец в квадрате 10 × 10. Справа показан срез по высоте.</div></>
 }
 function Ray({e,step,change,idx}:ViewProps){

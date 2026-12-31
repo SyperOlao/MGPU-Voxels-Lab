@@ -2,13 +2,13 @@ import {useState} from 'react'
 import {Choices,Diagram,LessonView,Slider,type LessonFrame,type LessonProps} from './lessonView'
 import {benchmarkPhases,suites,testTarget} from './lessonModels'
 import {excerpt} from './traceSteps'
-import captures from './captures.json'
+import {captures,f9,last,modes} from './profileModel'
+import {profileReadings} from './architectureProfile'
 
 export const profileTitles=['Управление','Время кадра','Бенчмарк','Тесты']
 const fmt=(n:number)=>n.toLocaleString('ru-RU',{maximumFractionDigits:4})
-const modes=['CPU Greedy','GPU Merge']
 
-export function ProfileLesson({index,go,k,K}:LessonProps&{k:number,K:(n:number)=>void}){
+export function ProfileLesson({index,go,k,K,extended}:LessonProps&{k:number,K:(n:number)=>void}){
   const [show,panel]=useState(true),[recording,record]=useState(false),[key,press]=useState(0)
   const [mode,setMode]=useState(0),[phase,selectPhase]=useState(3),[suite,pick]=useState(0)
   const sample=captures[mode][k], {frame_ms:frame,gpu_total_ms:gpu}=sample
@@ -54,13 +54,13 @@ export function ProfileLesson({index,go,k,K}:LessonProps&{k:number,K:(n:number)=
       title:'Почему у одного кадра два времени?',
       body:'Выбери запись и кадр относительно F9. Слева — интервал между двумя соседними отметками после Present. Справа — время проходов на GPU. Обе шкалы одинаковые. Это реальные записи из репозитория.',
       figures:<>{[frame,gpu].map((time,i)=><Diagram key={i} label={i?'Проходы GPU':'Весь кадр'}>
-        <rect x="10" y="55" width="190" height="34" rx="5" fill="#dbe7f8"/>
+        <rect x="10" y="55" width="190" height="34" rx="5" fill="var(--track)"/>
         <rect x="10" y="55" width={190*time/max} height="34" rx="5" fill={i?'#12a582':'#3777df'}/>
         <text x="105" y="33">{fmt(time)} мс</text>
         <text x="105" y="121" className="tileLabel">{i?'gpu_total_ms':'frame_ms'}</text>
       </Diagram>)}</>,
       controls:<><Choices label="Запись" options={modes} value={mode} set={setMode}/>
-        <Slider label="Кадр от F9" value={k-30} set={n=>K(n+30)} min={-30} max={89}/></>,link:13,
+        <Slider label="Кадр от F9" value={k-f9} set={n=>K(n+f9)} min={-f9} max={last-f9}/></>,link:13,
       result:modes[mode]+', кадр № '+sample.frame+'. '+(gpu>frame?'GPU может работать дольше интервала между кадрами. Работа CPU и GPU перекрывается.':'Время кадра включает и ожидание. Разность двух чисел не даёт точное время работы CPU.'),
       code:[
         excerpt('Время кадра',25,122,132,[128,129,130],'Lap обновляет отметку stage_. Из неё вычитается предыдущая отметка. presentMs охватывает лишь часть этого интервала.',
@@ -76,7 +76,7 @@ export function ProfileLesson({index,go,k,K}:LessonProps&{k:number,K:(n:number)=
       body:'Сначала движок запускается. Затем для каждого шаблона он заполняет мир, прогревает сцену, двигает камеру и меняет блоки. Сравнивай одинаковые фазы одного шаблона.',
       figures:<><Diagram label="Этапы замера">
         {benchmarkPhases.map((name,i)=><g key={name}>
-          <rect x="30" y={4+i*30} width="150" height="25" rx="5" fill={phase===i?'#2a63cd':i<phase?'#bed9fc':'#e2ecfa'}/>
+          <rect x="30" y={4+i*30} width="150" height="25" rx="5" fill={phase===i?'#2a63cd':i<phase?'var(--diagram-highlight)':'var(--diagram-cell)'}/>
           <text x="105" y={22+i*30} className={phase===i?'lightLabel':''}>{name}</text>
         </g>)}
       </Diagram><Diagram label="Условие перехода">
@@ -102,18 +102,19 @@ export function ProfileLesson({index,go,k,K}:LessonProps&{k:number,K:(n:number)=
       body:'CMake регистрирует восемь наборов тестов. Выбери один и проследи, какую программу запустит CTest. Схема показывает регистрацию и команду запуска в каталоге сборки. Тесты DX12 в браузере не выполняются.',
       figures:<><Diagram label="Наборы CTest">
         {suites.map((s,i)=><g key={s} transform={'translate('+(i%2*104+2)+' '+(9+Math.floor(i/2)*35)+')'}>
-          <rect width="101" height="30" rx="5" fill={i===suite?'#2364da':'#dae8fb'}/>
+          <rect width="101" height="30" rx="5" fill={i===suite?'#2364da':'var(--diagram-cell)'}/>
           <text x="50" y="20" className={'smallLabel '+(i===suite?'lightLabel':'')}>{s}</text>
         </g>)}
       </Diagram><Diagram label="Программа">
         <rect x="5" y="21" width="200" height="103" rx="7" fill="#193452"/>
         <path d="M17 37l8 6 -8 6M30 50H42" stroke="#94dccc" strokeWidth="2" fill="none"/>
-        <text x="105" y="76" className="lightLabel">{target.gpu?'VoxelGpuTests':'VoxelTests'}</text>
-        <text x="105" y="102" className="lightLabel">{target.gpu?'без аргумента':suites[suite]}</text>
+        <text x="105" y="76" className="console-command">{target.gpu?'VoxelGpuTests':'VoxelTests'}</text>
+        <text x="105" y="102" className={target.gpu?'lightLabel':'console-argument'}>{target.gpu?'без аргумента':suites[suite]}</text>
       </Diagram></>,
       controls:<label className="lessonSelect">Проверка<select value={suite} onChange={ev=>pick(+ev.target.value)}>
         {suites.map((s,i)=><option key={s} value={i}>Voxel{s}</option>)}</select></label>,
-      result:'После сборки Release запусти ctest -C Release -R "^'+target.name+'$" --output-on-failure',
+      result:'После сборки Release выполни команду в каталоге сборки.',
+      command:'ctest -C Release -R "^'+target.name+'$" --output-on-failure',
       code:[
         excerpt('Регистрация',20,88,100,target.gpu?[92,95,96]:[90,97,98],
           target.gpu?'Для GPU зарегистрирована отдельная программа с тайм-аутом 90 секунд.':'foreach подставляет имя набора в имя теста и передаёт его программе отдельным аргументом.',
@@ -121,5 +122,5 @@ export function ProfileLesson({index,go,k,K}:LessonProps&{k:number,K:(n:number)=
       ]
     }
   ]
-  return <LessonView step={steps[index]} go={go}/>
+  return <LessonView step={steps[index]} go={go} insight={extended?profileReadings(show,recording,sample,phase,suite)[index]:undefined}/>
 }

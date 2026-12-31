@@ -1,16 +1,16 @@
 .traceShell {
   min-width: 0;
   container-type: inline-size;
-  --trace-ink: #172844;
-  --trace-rule: #dce5f2;
+  --trace-ink: var(--text);
+  --trace-rule: var(--border);
   --trace-accent: #3855cf;
   --trace-mono: Consolas, 'Liberation Mono', monospace;
 }
 main:has(> .traceShell) { gap: 14px; padding-top: 21px; max-width: 1600px }
 main:has(> .traceShell) .subtitle { margin-top: -7px; font-size: 15px }
 main:has(> .traceShell) h1 { font-size: clamp(30px, 2.45vw, 42px) }
-.lesson .traceShell:not(.traceFull) { background: #f5f8fc; padding: 14px }
-.traceFull { position: fixed; inset: 0; z-index: 90; background: #f2f6fc; padding: 18px 3vw; overflow: auto }
+.lesson .traceShell:not(.traceFull) { background: var(--inset); padding: 14px }
+.traceFull { position: fixed; inset: 0; z-index: 90; background: var(--inset); padding: 18px 3vw; overflow: auto }
 .greedyRunner {
   --stage: clamp(335px, 32cqw, 480px);
   display: grid;
@@ -28,61 +28,61 @@ main:has(> .traceShell) h1 { font-size: clamp(30px, 2.45vw, 42px) }
 .greedyRunner h3 { font-size: 15px; margin: 0; font-weight: 640; letter-spacing: -.015em }
 .greedyRunner :is(input,select) { margin: 0; font-size: 13px; accent-color: var(--trace-accent) }
 .greedyRunner input[type=range] { height: 22px; background: transparent; padding: 0; cursor: pointer; min-width: 30px; flex: 1 }
-.greedyRunner select { width: auto; padding: 7px 30px 7px 11px; background-position: right 6px center; border-color: #d5dfef }
-.greedyRunner code { font: 13px/1.45 var(--trace-mono); color: #35547f }
+.greedyRunner select { width: auto; padding: 7px 30px 7px 11px; background-position: right 6px center; border-color: var(--border) }
+.greedyRunner code { font: 13px/1.45 var(--trace-mono); color: var(--body) }
 .runnerTop, .meshTotal, .meshTotal b, .sliceControls, .sliceControls>*, .sliceAxes, .sliceHeading, .sliceHeading label,
 .sliceLegend, .sliceLegend span, .traceButtons, .traceButtons label, .traceSource, .traceSource span, .meshCounts {
   display: flex; align-items: center;
 }
 .runnerTop { gap: 12px }
-.runnerTop .volChoice { background: #e7eef9 }
+.runnerTop .volChoice { background: var(--inset) }
 .runnerTop .volChoice button { font-size: 13px; padding: 7px 15px }
 .runnerTop .volChoice button[aria-pressed=true] { background: var(--trace-accent) }
-.meshTotal { margin-left: auto; gap: 9px; color: #506580; font-size: 13px; white-space: nowrap }
-.meshTotal b { color: #047e7b; gap: 7px; font: bold 21px var(--trace-mono) }
-.sliceControls { padding: 10px 15px; gap: 22px; font-size: 13px; color: #445879 }
+.meshTotal { margin-left: auto; gap: 9px; color: var(--secondary); font-size: 13px }
+.meshTotal b { color: var(--success); gap: 7px; font: bold 21px var(--trace-mono); white-space: nowrap }
+.sliceControls { padding: 10px 15px; gap: 22px; font-size: 13px; color: var(--body) }
 .sliceControls>* { gap: 9px }
 .sliceControls select { width: clamp(145px, 14cqw, 196px); text-overflow: ellipsis }
 .sliceSlider { flex: 1; min-width: 0 }
 .sliceSlider code { white-space: nowrap; min-width: 136px }
-.sliceAxes { gap: 2px; padding: 3px; background: #edf2fa; border-radius: 8px }
+.sliceAxes { gap: 2px; padding: 3px; background: var(--inset); border-radius: 8px }
 .sliceAxes button { border: 1px solid transparent; width: 30px; height: 29px; font-weight: 600; border-radius: 7px }
-.sliceAxes button[aria-pressed=true] { background: #fff; color: var(--trace-accent); border-color: #b7caff }
+.sliceAxes button[aria-pressed=true] { background: var(--surface); color: var(--link); border-color: var(--accent-border) }
 .slicePanels { display: grid; grid-template-columns: minmax(0, .91fr) minmax(0, 1fr) minmax(0, 1.13fr); gap: 13px; min-width: 0 }
 .slicePanels:has(.maskSquare.dense) { --stage: clamp(440px, 35cqw, 525px) }
 .slicePane { display: grid; grid-template-rows: 45px minmax(0,1fr) auto auto; height: var(--stage) }
 .sliceHeading { justify-content: space-between; gap: 6px; min-width: 0; padding: 12px 15px }
-.sliceHeading label { gap: 6px; font-size: 12px; color: #506684; cursor: pointer }
+.sliceHeading label { gap: 6px; font-size: 12px; color: var(--secondary); cursor: pointer }
 .sliceHeading label input { width: 14px; height: 14px; cursor: pointer }
 .sliceHeading code { font-size: 12px }
-.sliceCanvas { position: relative; background: radial-gradient(ellipse at center,#fbfcff,#f4f7ff) }
+.sliceCanvas { position: relative; background: radial-gradient(ellipse at center,var(--scene-center),var(--scene-edge)) }
 .sliceCanvas canvas { position: absolute; width: 100%; height: 100%; inset: 0; cursor: grab; touch-action: none }
 .sliceCanvas canvas:active { cursor: grabbing }
 .sliceCanvas .volZoom { right: 9px; bottom: 10px; border-radius: 8px }
 .sliceCanvas .volZoom button { width: 27px; height: 27px }
 .sliceCanvas .volZoom svg { width: 14px }
-.sliceLegend { gap: 5px 13px; padding: 10px 13px; flex-wrap: wrap; font-size: 12px; color: #506585; min-height: 41px }
+.sliceLegend { gap: 5px 13px; padding: 10px 13px; flex-wrap: wrap; font-size: 12px; color: var(--secondary); min-height: 41px }
 .sliceLegend span { gap: 5px }
 .sliceLegend i { display: inline-grid; place-content: center; width: 14px; height: 14px; font: 12px var(--trace-mono); border-radius: 3px }
 .voxelSwatch { background: #c6d6fb; border: 1px solid #6d8ec5 }
 .planeSwatch { background: #ebe6ff; border: 1px solid #8862df }
 .quadSwatch { border: 2px solid #365ce7 }
-.plusSwatch { background: #c6eee7; border: 1px solid #16857d; color: #046560 }
-.minusSwatch { background: #ffded4; border: 1px solid #d9684c; color: #9c381f }
-.sliceReadout { display: grid; align-content: center; min-height: 62px; padding: 9px 14px; border-top: 1px solid var(--trace-rule); gap: 3px; color: #455f83; font-size: 12px }
-.sliceReadout code { color: #1c385e }
+.plusSwatch { background: var(--success-bg); border: 1px solid #16857d; color: var(--success) }
+.minusSwatch { background: var(--error-bg); border: 1px solid #d9684c; color: var(--error) }
+.sliceReadout { display: grid; align-content: center; min-height: 62px; padding: 9px 14px; border-top: 1px solid var(--trace-rule); gap: 3px; color: var(--body); font-size: 12px }
+.sliceReadout code { color: var(--heading) }
 .maskStage { display: grid; place-items: center; min-height: 0; container-type: size; padding: 0 10px 0 23px }
-.maskSquare { width: min(calc(100cqh - 42px),calc(100cqw - 23px)); aspect-ratio: 1; position: relative; margin-top: 34px; font: 12px var(--trace-mono); color: #385680 }
+.maskSquare { width: min(calc(100cqh - 42px),calc(100cqw - 23px)); aspect-ratio: 1; position: relative; margin-top: 34px; font: 12px var(--trace-mono); color: var(--body) }
 .maskAxes, .maskColumns, .maskRows { position: absolute; display: flex; align-items: center }
 .maskAxes { inset: -37px 0 auto -16px; justify-content: space-between; font-size: 11px }
 .maskColumns { inset: -18px 0 auto }
 .maskRows { inset: 0 auto 0 -21px; flex-direction: column }
 .maskRows span,.maskColumns span { display: grid; place-items: center; flex: 1 }
-.maskMatrix { position: absolute; inset: 0; display: grid; grid-auto-rows: 1fr; gap: 1px; border: 1px solid #d4dfef; background: #d4dfef; container-type: inline-size }
-.maskMatrix button { background: #f4f7fc; color: #627293; font: 13px var(--trace-mono); border-radius: 0; min-width: 0; min-height: 0 }
-.maskMatrix .positive { background: #c8efe8; color: #006d68 }
-.maskMatrix .negative { background: #ffddd3; color: #a43d22 }
-.maskMatrix button:is(:hover,[aria-pressed=true],:focus-visible) { outline: 2px solid #224678; outline-offset: -3px; border-radius: 5px; z-index: 1 }
+.maskMatrix { position: absolute; inset: 0; display: grid; grid-auto-rows: 1fr; gap: 1px; border: 1px solid var(--border); background: var(--track); container-type: inline-size }
+.maskMatrix button { background: var(--inset); color: var(--muted); font: 13px var(--trace-mono); border-radius: 0; min-width: 0; min-height: 0 }
+.maskMatrix .positive { background: var(--success-bg); color: var(--success) }
+.maskMatrix .negative { background: var(--error-bg); color: var(--error) }
+.maskMatrix button:is(:hover,[aria-pressed=true],:focus-visible) { outline: 2px solid var(--blue); outline-offset: -3px; border-radius: 5px; z-index: 1 }
 .maskSquare.dense { font-size: 10px }
 .dense .maskMatrix button { font-size: clamp(9px,4.35cqw,12px); letter-spacing: -.06em }
 .dense .maskMatrix button:is(:hover,[aria-pressed=true],:focus-visible) { outline-offset: -1px; border-radius: 1px }
@@ -97,34 +97,35 @@ main:has(> .traceShell) h1 { font-size: clamp(30px, 2.45vw, 42px) }
 .slicePanels .srcLine { padding: 0 12px 0 0 }
 .slicePanels .srcLine>span { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere }
 .slicePanels .srcLine i { width: 39px; padding-right: 10px; font-size: 11px }
-.slicePanels .activeSrc { background: #2e456e; border-color: #85b5ff }
+.slicePanels .activeSrc { background: #2e456e; border-color: var(--accent-border) }
 .slicePanels .watch { min-height: 62px; padding: 10px 12px; gap: 5px 13px; background: #152238 }
 .slicePanels .watch code { color: #d3e2ff; padding: 0; border: 0; background: transparent; white-space: nowrap; font-size: 12px }
 .traceButtons { gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--trace-rule) }
 .traceButtons label { gap: 11px; min-width: 0; flex: 1; margin: 0 6px }
 .traceButtons code { white-space: nowrap; font-variant-numeric: tabular-nums }
-.traceButtons button { font-size: 14px; font-weight: 550; gap: 6px; color: #294368; border: 1px solid var(--trace-rule); height: 37px; border-radius: 8px; padding: 0 12px }
-.traceButtons button:hover:not(:disabled) { background: #eef4ff; color: var(--trace-accent) }
+.traceButtons button { font-size: 14px; font-weight: 550; gap: 6px; color: var(--heading); border: 1px solid var(--trace-rule); height: 37px; border-radius: 8px; padding: 0 12px }
+.traceButtons button:hover:not(:disabled) { background: var(--hover); color: var(--link) }
 .traceButtons .playTrace { background: var(--trace-accent); border-color: var(--trace-accent); color: #fff; min-width: 86px }
 .traceButtons .playTrace:hover:not(:disabled) { background: #263da9; color: #fff }
 .stepSummary { padding: 13px 15px 15px; min-height: 91px }
-.stepSummary p,.meshResult p { font-size: 14px; margin-top: 6px; line-height: 1.55; color: #475f80 }
+.stepSummary p,.meshResult p { font-size: 14px; margin-top: 6px; line-height: 1.55; color: var(--body) }
 .meshResult .sliceHeading { padding: 15px; flex-wrap: wrap; border-bottom: 1px solid var(--trace-rule) }
 .meshResult h2 code { font-size: 16px; font-weight: bold; color: inherit }
-.meshCounts { gap: 16px; color: #526783; font-size: 13px }
-.meshCounts b { color: #183259; font: bold 15px var(--trace-mono); padding-left: 3px }
+.meshCounts { gap: 16px; color: var(--secondary); font-size: 13px }
+.meshCounts b { color: var(--heading); font: bold 15px var(--trace-mono); padding-left: 3px }
 .meshBuffers { display: grid; grid-template-columns: 1.15fr 1fr }
 .meshBuffers>div { padding: 15px; min-width: 0 }
 .meshBuffers>div+div { border-left: 1px solid var(--trace-rule) }
-.meshBuffers table { width: 100%; border-collapse: collapse; margin-top: 8px; text-align: left; font: 13px var(--trace-mono); color: #244268 }
-.meshBuffers th { font-weight: 400; color: #6981a1; font-size: 12px }
-.meshBuffers td,.meshBuffers th { border-bottom: 1px solid #e6edf7; padding: 5px }
-.meshBuffers .triangles { display: flex; gap: 10px; margin-top: 10px; font-size: 14px; color: #244268; flex-wrap: wrap }
+.meshBuffers table { width: 100%; border-collapse: collapse; margin-top: 8px; text-align: left; font: 13px var(--trace-mono); color: var(--heading) }
+.meshBuffers th { font-weight: 400; color: var(--muted); font-size: 12px }
+.meshBuffers td,.meshBuffers th { border-bottom: 1px solid var(--border); padding: 5px }
+.meshBuffers .triangles { display: flex; gap: 10px; margin-top: 10px; font-size: 14px; color: var(--heading); flex-wrap: wrap }
 .triangles span+span { border-left: 1px solid var(--trace-rule); padding-left: 10px }
 .meshResult .noQuad { padding: 14px; margin: 0 }
-.traceSource { color: #5e7594; gap: 6px 16px; font-size: 12px; flex-wrap: wrap }
-.traceSource span:first-child { gap: 5px; color: #355a83; font-weight: 600 }
-.traceSource a { margin-left: auto; gap: 5px; color: var(--trace-accent); text-decoration: underline }
+.traceSource { color: var(--muted); gap: 6px 16px; font-size: 12px; flex-wrap: wrap }
+.traceSource span:first-child { gap: 5px; color: var(--body); font-weight: 600 }
+.traceSource span:nth-child(2) { flex: 1 1 280px }
+.traceSource a { margin-left: auto; gap: 5px; color: var(--link); text-decoration: underline }
 @container (max-width: 1100px) {
   .slicePanels { gap: 9px }
   .sliceHeading { padding: 10px }
@@ -136,22 +137,23 @@ main:has(> .traceShell) h1 { font-size: clamp(30px, 2.45vw, 42px) }
   .runnerTop .volChoice button { padding: 7px 10px }
 }
 @container (max-width: 890px) {
-  .slicePanels { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .slicePanels { grid-template-columns: repeat(2, minmax(0, 1fr)); scroll-margin-top: 100px }
   .slicePanels .lessonCode { grid-column: 1/-1; height: 265px }
   .slicePanels .watch { min-height: 38px }
   .sliceControls { gap: 10px; flex-wrap: wrap }
   .sliceSlider { flex: 1 0 100% }
   .sliceControls>label:first-child { flex: 1 }
   .sliceControls select { width: auto; flex: 1; min-width: 0 }
-  .traceButtons { flex-wrap: wrap }
+  /* Keep playback above the stacked diagrams and code on narrow screens. */
+  .traceButtons { grid-row: 3; position: sticky; top: 0; z-index: 3; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--trace-rule); border-radius: 12px; box-shadow: 0 3px 14px #152e5810 }
   .traceButtons label { order: 2; flex: 1 0 96%; margin: 0 }
   .traceButtons select { margin-left: auto }
   .runnerTop { flex-wrap: wrap; gap: 8px }
   .runnerTop .volChoice { order: 2; flex: 1 0 100% }
+  .runnerTop .volChoice + .meshTotal { flex: 1; min-width: 0; flex-wrap: wrap; row-gap: 2px }
   .meshTotal { margin: 0 auto 0 0 }
   .tracePlayer { display: contents }
-  .traceButtons { position: sticky; bottom: 6px; z-index: 3; background: white; border: 1px solid var(--trace-rule); border-radius: 12px; box-shadow: 0 3px 14px #152e5810 }
-  .stepSummary { background: white; border-radius: 12px; border: 1px solid var(--trace-rule) }
+  .stepSummary { background: var(--surface); border-radius: 12px; border: 1px solid var(--trace-rule) }
 }
 @container (max-width: 595px) {
   .slicePanels,.meshBuffers { grid-template-columns: minmax(0, 1fr) }
@@ -169,11 +171,21 @@ main:has(> .traceShell) h1 { font-size: clamp(30px, 2.45vw, 42px) }
   .runnerTop .volChoice button { font-size: 12px; padding: 7px 4px }
   .sliceControls { padding: 9px }
   .sliceControls>label:first-child { min-width: 0 }
-  .sliceControls select { width: 95px }
+  .sliceControls select { width: 95px; padding-inline: 6px 21px; background-position: right 3px center }
   .sliceControls>* { gap: 5px }
   .sliceAxes button { width: 24px }
   .sliceSlider code { font-size: 12px; min-width: 122px }
   .traceSource a { margin: 0 }
+}
+@container (max-width: 365px) {
+  .traceButtons { gap: 5px 3px; justify-content: space-between }
+  .traceButtons button { padding: 0 4px }
+  .traceButtons button:nth-child(4) svg { display: none }
+  .traceButtons label { flex: 1 1 55%; gap: 6px }
+  .traceButtons select { order: 3; margin-left: 5px; width: 65px }
+}
+@container (max-width: 280px) {
+  .runnerTop .volChoice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 @media (max-width: 710px) {
   .volume .volTop { flex-wrap: wrap }

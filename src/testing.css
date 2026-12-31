@@ -1,0 +1,180 @@
+.testing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  outline: none;
+  container-type: inline-size;
+}
+.test-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(335px, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.testing .test-box {padding: clamp(18px, 2.3cqw, 30px)}
+.testing p {line-height: 1.55}
+.testing strong {color: var(--heading)}
+.testing .primary, .testing .secondary {min-height: 44px; white-space: normal}
+.test-intro, .test-progress, .test-result, .test-question {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.testing .test-intro {background: linear-gradient(120deg, var(--scene-center), var(--surface) 70%)}
+.test-intro h2, .test-intro h2 svg {color: var(--link); font-size: 16px}
+.test-intro > strong {font-size: clamp(22px, 3cqw, 30px); letter-spacing: -.03em}
+.test-intro .test-actions {align-items: center; font-size: 14px; color: var(--secondary)}
+.test-nav {flex-wrap: wrap; font-size: 14px; color: var(--secondary)}
+.test-picker h2 {margin-bottom: 8px}
+.testing .test-choice {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 11px 9px;
+  margin: 0 -9px;
+  border-radius: 9px;
+  color: var(--heading);
+  min-width: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.test-choice > span {margin-right: auto}
+.test-choice svg {color: var(--link)}
+.test-choice small {margin-top: 3px; color: var(--secondary)}
+.test-choice b {font-weight: 600}
+.testing .test-choice:hover, .testing .test-choice:focus-visible {background: var(--hover); color: var(--link)}
+.test-sections p {font-size: 15px; margin: 8px 0 16px}
+.test-sections > div {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px}
+.test-sections .test-choice {margin: 0; border: 1px solid var(--border); padding: 12px 14px}
+.card.test-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  background: linear-gradient(110deg, var(--scene-center), var(--surface));
+}
+.test-invite h2 {font-size: 17px}
+.test-invite h2 svg {color: var(--blue)}
+.test-invite small {margin-left: 31px; font-size: 14px; color: var(--secondary)}
+.test-invite a {min-height: 42px}
+.test-scale {font-size: 14px; color: var(--secondary); margin: 3px 0}
+.test-scale > div {display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 9px}
+.test-scale > div span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--inset);
+  border-radius: 8px;
+  padding: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+.test-scale b {font-size: 16px; color: var(--heading); border-right: 1px solid var(--edge); padding-right: 9px}
+.test-scale [data-current=true] {box-shadow: inset 0 0 0 1.5px #3979ef; color: var(--link)}
+.test-topics h2 {margin-bottom: 12px}
+.test-topic {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--heading);
+}
+.test-topic + .test-topic {border-top: 1px solid var(--border)}
+.test-topic:last-child {padding-bottom: 0}
+.test-topic svg {color: var(--muted)}
+.test-topic span:first-of-type {margin-right: auto}
+.test-topic b {white-space: nowrap; font-size: 14px; color: var(--secondary)}
+.testing .test-topic:hover {color: var(--blue)}
+.test-meter {display: flex; gap: 3px}
+.test-meter i {width: 9px; height: 14px; background: #f4ba79; border-radius: 3px}
+.test-meter i[data-ok=true] {background: #16a47a}
+.test-meta, .test-meta b {display: flex; align-items: center; flex-wrap: wrap; gap: 7px}
+.test-meta {font-size: 14px; color: var(--secondary); gap: 12px}
+.test-meta b {padding: 5px 9px; background: var(--soft); border-radius: 6px; color: var(--link)}
+.test-question h2 {line-height: 1.42; font-size: clamp(18px, 2.1cqw, 23px)}
+.test-options {display: grid; gap: 10px; margin: 5px 0}
+.test-options label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.45;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--heading);
+}
+.test-options input {width: 18px; height: 18px; padding: 0; margin: 0; flex-shrink: 0; accent-color: var(--blue)}
+.test-options label[data-unsure=true] {color: var(--secondary); border-style: dashed}
+.test-options label:hover {background: var(--hover); border-color: var(--accent-border)}
+.test-options label[data-selected=true] {border: 1px solid #3475e8; color: var(--link); background: var(--soft)}
+.test-options label:has(:focus-visible) {outline: 3px solid #93bafa; outline-offset: 2px}
+.test-actions {display: flex; gap: 10px; flex-wrap: wrap}
+.test-question .test-actions {justify-content: space-between}
+.test-progress p {font-size: 14px}
+.test-progress .bar {flex: none; margin-top: -8px}
+.test-progress .textlink {align-self: flex-start}
+.test-progress .test-scale > div span {flex-direction: column; font-size: 13px; gap: 4px; padding: 7px 0}
+.test-progress .test-scale b {padding: 0; border: 0}
+.test-numbers {display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px}
+.test-numbers button {min-height: 40px; border: 1px solid var(--border); border-radius: 8px; color: var(--body)}
+.test-numbers button[data-filled=true] {background: var(--soft); border-color: var(--accent-border); color: var(--link)}
+.test-numbers button[aria-current=step] {background: var(--primary); border-color: var(--primary); color: white; font-weight: 600}
+.test-numbers button:hover {border-color: var(--blue)}
+.test-summary {display: flex; align-items: center; gap: 18px}
+.test-summary span {font-size: 14px; color: var(--secondary)}
+.test-summary h2 {font-size: clamp(20px, 2.4cqw, 26px); margin: 5px 0}
+.test-summary p {font-size: 15px}
+.test-ring {display: grid; width: 100px; height: 100px; padding: 9px; flex-shrink: 0; border-radius: 50%}
+.test-ring b {display: grid; place-items: center; border-radius: 50%; background: var(--surface); font-size: 24px; color: var(--link)}
+.test-result small {line-height: 1.5; margin-top: -5px; color: var(--secondary)}
+.test-series {
+  padding: 14px 16px;
+  background: var(--inset);
+  border-radius: 10px;
+  color: var(--heading);
+  font-size: 14px;
+}
+.test-series .split {gap: 4px 12px; flex-wrap: wrap}
+.test-series-meter {display: flex; gap: 5px; margin: 10px 0}
+.test-series-meter i {flex: 1; background: var(--track); border-radius: 3px; height: 6px}
+.test-series-meter i[data-done=true] {background: var(--blue)}
+.test-series p {font-size: inherit; margin: 0}
+.test-series p:last-child {color: var(--secondary); margin-top: 3px}
+.test-review .split {flex-wrap: wrap}
+.test-review article {border-top: 1px solid var(--border); padding-top: 20px; margin-top: 20px}
+.test-review article > * {max-width: 80ch}
+.test-review h3 {line-height: 1.45; margin: 12px 0; font-size: 17px}
+.test-review p {margin: 6px 0}
+.test-review .textlink {margin-top: 6px}
+.test-review .test-meta b {color: var(--error); background: var(--error-bg)}
+.test-review [data-ok=true] b {color: var(--success); background: var(--success-bg)}
+@container (max-width: 810px) {
+  .test-grid {grid-template-columns: minmax(0, 1fr); gap: 15px}
+  .test-numbers {grid-template-columns: repeat(auto-fit, minmax(38px, 1fr))}
+  .test-intro, .test-question, .test-progress, .test-result {gap: 13px}
+}
+@container (max-width: 460px) {
+  .testing .test-box {padding: 15px}
+  .test-meta, .test-topic {gap: 7px; font-size: 14px}
+  .test-scale > div {gap: 5px}
+  .test-scale > div span {flex-direction: column; font-size: 13px; gap: 4px; padding: 7px 0}
+  .test-scale b {padding: 0; border: 0}
+  .test-summary {gap: 11px}
+  .test-ring {height: 72px; width: 72px; padding: 6px}
+  .test-ring b {font-size: 18px}
+  .test-summary h2 {font-size: 18px}
+  .test-options label {font-size: 15px; padding: 12px; gap: 10px}
+  .test-numbers {grid-template-columns: repeat(5, 1fr)}
+  .test-actions button, .test-intro .primary {flex-grow: 1; padding: 0 10px}
+  .test-review .tabs button {font-size: 13px; padding: 8px}
+}
+.test-numbers[data-short=true] {grid-template-columns: repeat(auto-fit, minmax(36px, 1fr))}
+@media(max-width: 560px) {
+  .card.test-invite {padding: 16px}
+  .test-invite a {width: 100%}
+}

@@ -1,6 +1,6 @@
 import {useMemo,useReducer,useState} from 'react'
-import {ArrowLeft,ArrowRight,Box,Camera,ChevronRight,Crosshair,Layers,MonitorPlay,Palette,RotateCcw,Scan,Triangle} from 'lucide-react'
-import {advanceWindow,bufferFrame,columns,intersection,paints,rows,windowBuffers} from './bufferModel'
+import {ArrowRight,Box,Camera,ChevronRight,Crosshair,Layers,MonitorPlay,Palette,RotateCcw,Scan,Triangle} from 'lucide-react'
+import {advanceWindow,bufferFrame,bufferMemory,columns,intersection,paints,pixelAddress,rgba,windowBuffers,type BufferCount} from './bufferModel'
 import {blue,depthLabel,Picture,PixelPicker} from './bufferPicture'
 import './bufferLesson.css'
 
@@ -19,6 +19,41 @@ function BufferView({frame,depth=false,pixel,pick}:ViewProps){
       {depth?<><b>{depthLabel(point.depth)}</b><span>Ближе</span><i className="buf-ramp"/><span>Дальше</span></>:
         <><b>{point.name}</b><code>{point.color.toUpperCase()}</code></>}
     </div>
+  </div>
+}
+
+function PixelBytes({frame,pixel,pick}:ViewProps){
+  const [aligned,setAligned]=useState(false)
+  const {x,y,rowBytes,pitch,padding,offset}=pixelAddress(pixel,aligned)
+  const point=frame[pixel].visible
+  return <div className="buf-bytes">
+    <h3>Где лежат четыре байта этого цвета?</h3>
+    <p>Развернём цветовую сетку в последовательность строк. Здесь цвет записан в формате RGBA8. Красный, зелёный, синий и непрозрачность занимают по одному байту от 0 до 255. Считаем строки, столбцы и байты с нуля.</p>
+    <div className="sg-choices" role="group" aria-label="Расположение строк копии">
+      <button aria-pressed={!aligned} onClick={()=>setAligned(false)}>Плотно</button>
+      <button aria-pressed={aligned} onClick={()=>setAligned(true)}>С выравниванием</button>
+    </div>
+    <div className="buf-line" aria-hidden="true">
+      <div style={{width:100*rowBytes/pitch+'%'}}>{rowBytes} Б цвета<i style={{left:x*100/columns+'%',width:100/columns+'%',background:point.color}}/></div>
+      {padding>0&&<span>+{padding} Б</span>}
+    </div>
+    <div className="buf-channels">
+      {rgba(point).map((value,n)=><div key={n}>
+        <strong>{'RGBA'[n]} · {value}</strong><span>Байт {offset+n}</span>
+      </div>)}
+    </div>
+    <p aria-live="polite">Пиксель ({x}, {y}) начинается со смещения <b>{y} × {pitch} + {x} × 4 = {offset} Б</b>. {aligned?
+      'Между началами соседних строк теперь '+pitch+' байт. К данным строки добавили '+padding+' байт отступа. Значения каналов сохранились.':
+      'В строке '+columns+' пикселей по 4 байта. Нажми «С выравниванием» и сравни смещения.'}</p>
+    <div className="buf-byte-moves">
+      <button className="secondary" disabled={x===columns-1} onClick={()=>pick(pixel+1)}>На пиксель вправо</button>
+      <button className="secondary" disabled={pixel+columns>=frame.length} onClick={()=>pick(pixel+columns)}>На строку вниз</button>
+      <button className="textlink" onClick={()=>pick(0)}>В начало</button>
+    </div>
+    <details>
+      <summary>Зачем нужны отступы между строками?</summary>
+      <p>При копировании текстуры через линейный буфер Direct3D 12 обычно требует шаг строки, кратный 256 байтам. Ближайшее подходящее число для {rowBytes} Б — 512. Отступ пропускают при переходе к следующей строке. В самой видеопамяти текстура может иметь другую раскладку.</p>
+    </details>
   </div>
 }
 
@@ -51,7 +86,7 @@ function PixelLesson(){
   return <section className="card buf-demo">
     <div className="sg-part">
       <h2><Scan/>Один пиксель в двух буферах</h2>
-      <p>Поставь куб за ёлку. Обе метки указывают на один пиксель. Нажми на любую картинку, чтобы выбрать другой.</p>
+      <p><b>Буфер</b> — участок памяти для данных. При рисовании GPU читает координаты и настройки из одних буферов, а цвет и глубину записывает в другие. Здесь обе метки указывают на один пиксель. Поставь куб за ёлку и сравни обе записи.</p>
       <div className="buf-tools">
         <div className="sg-choices" role="group" aria-label="Где находится куб">
           {['Перед ёлкой','За ёлкой'].map((s,i)=><button key={s} aria-pressed={behind===!!i} onClick={()=>move(!!i)}>{s}</button>)}
@@ -73,9 +108,10 @@ function PixelLesson(){
       {!overlap&&<button className="textlink" onClick={()=>pick(intersection)}>К пересечению<ChevronRight size={16}/></button>}
     </div>
     <div className="buf-note">
-      <b>Перекрась куб.</b> В буфере цвета изменятся пиксели куба. В буфере глубины числа останутся прежними, ведь куб не двигался. Для наглядности мы показали эти числа оттенками синего.
+      <b>Перекрась куб.</b> Цвет изменится только там, где куб виден. Глубина останется прежней, ведь куб не двигался. Выбери другой пиксель мышью или стрелками.
     </div>
     <PixelStrip frame={frame} pixel={pixel} pick={pick}/>
+    <PixelBytes frame={frame} pixel={pixel} pick={pick}/>
   </section>
 }
 
@@ -156,11 +192,9 @@ function Snapshot({id}:{id:number}){
   return <Picture frame={frame}/>
 }
 
-function Output(){
-  const [{current,latest,ready,full,shown,slots},advance]=useReducer(advanceWindow,windowBuffers())
-  return <section className="card sg-part">
-    <h2><MonitorPlay/>Зачем окну три буфера?</h2>
-    <p>Кадр — это целая картинка. В MGPU-Voxels один буфер окна может хранить кадр на экране, второй — следующий, а в третьем уже можно рисовать ещё один. Все три хранят цвет. Глубина осталась в памяти видеокарты.</p>
+function WindowSequence({count}:{count:BufferCount}){
+  const [{current,latest,ready,full,shown,slots},advance]=useReducer(advanceWindow,windowBuffers(1,1,count))
+  return <>
     <div className="buf-display">
       <div className="buf-slots">
         {slots.map(({name,frame},i)=><div key={name}>
@@ -185,25 +219,61 @@ function Output(){
         <button className="icon" aria-label="Начать с первого кадра" onClick={()=>advance('reset')}><RotateCcw size={18}/></button>
       </div>
       <p aria-live="polite">{full?
-        <>Все три буфера заняты. Покажи кадр {current+1}, чтобы освободить буфер {slots[shown].name}.</>:ready?
-        <>Кадр {current+1} готов, но на экране ещё кадр {current}. В свободном буфере {slots[latest%3].name} можно подготовить кадр {latest+1}.</>:
-        <>На экране кадр {current}. Нажми «Подготовить» дважды и следи за положением куба.</>}</p>
+        <>{count===2?'Оба буфера заняты.':'Все три буфера заняты.'} Покажи кадр {current+1}, чтобы освободить буфер {slots[shown].name}.</>:ready?
+        <>Кадр {current+1} готов, но на экране ещё кадр {current}. В свободном буфере {slots[latest%count].name} можно подготовить кадр {latest+1}.</>:
+        <>На экране кадр {current}. Подготовь {count===2?'ещё один кадр':'ещё два кадра'} и следи за положением куба.</>}</p>
+    </div>
+  </>
+}
+
+const sizes=[[1920,1080],[2560,1440],[3840,2160]]
+const mb=(bytes:number)=>(bytes/1e6).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ'
+
+function Output(){
+  const [count,resize]=useState<BufferCount>(3),[size,select]=useState(0)
+  const [width,height]=sizes[size]
+  const {pixels,color,depth,window:swap,total}=bufferMemory(width,height,count)
+  return <section className="card sg-part">
+    <h2><MonitorPlay/>Зачем окну несколько буферов?</h2>
+    <p>Пока монитор показывает один кадр, GPU рисует следующий в свободном буфере окна. В MGPU-Voxels таких буферов три. В каждом хранится только цвет. Сравни, сколько кадров можно подготовить до смены картинки на экране.</p>
+    <div className="sg-choices" role="group" aria-label="Число буферов окна">
+      {([2,3] as const).map(n=><button key={n} aria-pressed={count===n} onClick={()=>resize(n)}>{n} буфера</button>)}
+    </div>
+    <WindowSequence key={count} count={count}/>
+    <div className="buf-memory">
+      <h3>Сколько видеопамяти займут буферы?</h3>
+      <p>Посчитаем отдельно цвет и глубину сцены, затем добавим {count===2?'два':'три'} цветных буфера окна. В этой модели все изображения одного размера, по 4 байта на пиксель в каждом.</p>
+      <div className="sg-choices" role="group" aria-label="Разрешение для расчёта памяти">
+        {sizes.map(([w,h],i)=><button key={w} aria-pressed={size===i} onClick={()=>select(i)}>{w} × {h}</button>)}
+      </div>
+      <div className="buf-budget" aria-live="polite">
+        <div className="buf-total"><span>{pixels.toLocaleString('ru-RU')} пикселей</span><strong>Всего {mb(total)}</strong></div>
+        <div className="buf-meter" aria-hidden="true">
+          <i className="buf-color"/><i className="buf-depth"/>
+          {Array.from({length:count},(_,i)=><i key={i} className="buf-window"/>)}
+        </div>
+        <div className="buf-legend">
+          <span><i className="buf-color"/>Цвет сцены <b>{mb(color)}</b></span>
+          <span><i className="buf-depth"/>Глубина <b>{mb(depth)}</b></span>
+          <span><i className="buf-window"/>Окно × {count} <b>{mb(swap)}</b></span>
+        </div>
+      </div>
+      <p>Третий буфер окна добавляет <b>{mb(color)}</b>. Сравни 1920 × 1080 и 3840 × 2160. При удвоении ширины и высоты объём растёт в четыре раза.</p>
     </div>
     <details>
-      <summary>Как это устроено в DirectX 12?</summary>
-      <p>В MGPU-Voxels на этапе <code>RecordMain</code> видеокарта рисует сцену в отдельную цветную текстуру и проверяет глубину. На этапе <code>RecordOutput</code> она выводит цветную картинку в текущий буфер окна. Набор этих буферов называют цепочкой обмена (swap chain).</p>
+      <summary>Как получилась оценка и что делает движок?</summary>
+      <p>{width} × {height} × 4 байта × {count+2} = {total.toLocaleString('ru-RU')} байт. В одном МБ миллион байт. Здесь мы считаем только данные этих изображений. В игре размеры могут отличаться, а для геометрии, текстур, теней и выравнивания памяти потребуется дополнительное место.</p>
+      <p>В MGPU-Voxels на этапе <code>RecordMain</code> GPU очищает цвет и устанавливает глубину 1, чтобы значения прошлого кадра не закрывали новые объекты. Затем он рисует сцену и проверяет глубину. На этапе <code>RecordOutput</code> GPU читает цвет сцены и рисует результат в текущем буфере окна. Набор буферов окна называют цепочкой обмена (swap chain).</p>
       <p>Запрос <code>Present</code> ставит кадр в очередь на показ. Здесь для ясности мы показываем его сразу по нажатию. В движке нужно дождаться готовности кадра, а использовать буфер повторно можно, когда он освободится. Пустая сетка означает «можно использовать снова». Стирать старую картинку для этого не обязательно.</p>
     </details>
   </section>
 }
 
-export function BufferLesson({go}:{go:(page:number)=>void}){
+export function BufferLesson(){
   return <div className="sg-lesson buf-lesson">
     <PixelLesson/>
     <Inputs/>
     <Output/>
-    <button className="textlink sg-more" onClick={()=>go(18)}>Что передают друг другу две видеокарты<ArrowRight size={17}/></button>
-    <button className="textlink sg-more" onClick={()=>go(14)}><ArrowLeft size={17}/>Вернуться к пути кадра на одной видеокарте</button>
-    <button className="textlink sg-more" onClick={()=>go(15)}>Как две видеокарты собирают один кадр<ArrowRight size={17}/></button>
+    <a className="textlink sg-more" href="#dual-buffers">Сравнить с буферами на 2 GPU<ArrowRight size={17}/></a>
   </div>
 }

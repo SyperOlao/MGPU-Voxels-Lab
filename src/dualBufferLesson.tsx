@@ -207,7 +207,7 @@ export function DualBufferLesson({go}:{go:(page:number)=>void}){
     <Delivery key={config+behind} {...demo}/>
     <Traffic layout={layout}/>
     <button className="textlink sg-more" onClick={()=>go(17)}><ArrowLeft size={17}/>Как устроены буферы одной видеокарты</button>
-    <button className="textlink sg-more" onClick={()=>go(15)}>Как разделить экран и нагрузку между картами<ArrowRight size={17}/></button>
+    <a className="textlink sg-more" href="#dual-gpu/speed">Как разделить нагрузку между картами<ArrowRight size={17}/></a>
     <button className="textlink sg-more" onClick={()=>go(16)}>Как собрать мир из чанков на двух GPU<ArrowRight size={17}/></button>
   </div>
 }

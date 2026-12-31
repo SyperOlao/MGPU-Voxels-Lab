@@ -7,60 +7,60 @@
 .walkEditor,.walkEditor label { display:flex;align-items:center;gap:7px }
 .walkEditor { flex-wrap:wrap }
 .walkEditor select { width:auto }
-.walkEditor [role=alert] { color:#b94616;font-size:12px;flex-basis:100% }
+.walkEditor [role=alert] { color:var(--warning);font-size:12px;flex-basis:100% }
 .walkEditor .icon,.assemblyZoom .icon { width:32px;height:32px;border:1px solid var(--trace-rule) }
 .walkEditor .icon svg,.assemblyZoom .icon svg { width:16px }
 .walkPanels { --stage: clamp(385px,32cqw,480px) }
 .selectedSwatch { background:#ffdf9a;border:1px solid #ba720a }
 .neighbours { display:grid;grid-template-rows:repeat(6,1fr);padding:0 12px;gap:4px;min-height:0 }
-.neighbours button { display:grid;grid-template-columns:30px 1.15fr 1fr 1fr;gap:5px;text-align:left;background:#f6f9fd;color:#526889;font-size:13px;border:1px solid transparent;border-radius:7px;padding:3px 8px;min-height:0 }
-.neighbours button:hover { border-color:#b1c8f8 }
-.neighbours button[aria-pressed=true] { border-color:#5985ec;background:#edf3ff }
-.neighbours b { font:600 14px var(--trace-mono);color:#254478 }
+.neighbours button { display:grid;grid-template-columns:30px 1.15fr 1fr 1fr;gap:5px;text-align:left;background:var(--inset);color:var(--secondary);font-size:13px;border:1px solid transparent;border-radius:7px;padding:3px 8px;min-height:0 }
+.neighbours button:hover { border-color:var(--accent-border) }
+.neighbours button[aria-pressed=true] { border-color:#5985ec;background:var(--soft) }
+.neighbours b { font:600 14px var(--trace-mono);color:var(--heading) }
 .neighbours code { font-size:12px;white-space:nowrap }
 .neighbours strong { font-weight:550;padding:4px;border-radius:6px;font-size:12px;text-align:center }
-.neighbours .kept { color:#067561;background:#ceeee5 }
-.neighbours .hiddenSide { color:#a04122;background:#ffe4db }
-.binaryValues { max-width:440px;margin-top:8px;font-size:13px;line-height:1.75;color:#435778 }
+.neighbours .kept { color:var(--success);background:var(--success-bg) }
+.neighbours .hiddenSide { color:var(--error);background:var(--error-bg) }
+.binaryValues { max-width:440px;margin-top:8px;font-size:13px;line-height:1.75;color:var(--body) }
 .assemblyBar label:first-child { margin-right:auto }
 .assemblyBar label:has(input:disabled) { opacity:.55;cursor:default }
 .assemblyBar .only input { width:15px;height:15px }
 .assemblyZoom { gap:5px }
 .assemblyPair { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.08fr) }
-.assemblyView { height:var(--stage);min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);background-color:#f0f6ff;background-image:linear-gradient(28deg,transparent 49%,#a7c3e330 50%,transparent 51%),linear-gradient(-28deg,transparent 49%,#a7c3e330 50%,transparent 51%),radial-gradient(ellipse at center,#fbfdff 10%,#e8f2ff 97%);background-size:70px 37.22px,70px 37.22px,100% 100%;background-position:center }
-.assemblyCaption { background:white;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:13px 15px;flex-wrap:wrap;min-height:46px }
-.assemblyCaption strong { font-size:16px;letter-spacing:-.02em;color:#1b3355 }
-.assemblyView+.assemblyView strong { color:#006e60 }
-.assemblyCaption span { font-size:12px;font-variant-numeric:tabular-nums;color:#38547d }
+.assemblyView { height:var(--stage);min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);background-color:var(--hover);background-image:linear-gradient(28deg,transparent 49%,var(--grid) 50%,transparent 51%),linear-gradient(-28deg,transparent 49%,var(--grid) 50%,transparent 51%),radial-gradient(ellipse at center,var(--scene-center) 10%,var(--scene-edge) 97%);background-size:70px 37.22px,70px 37.22px,100% 100%;background-position:center }
+.assemblyCaption { background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:13px 15px;flex-wrap:wrap;min-height:46px }
+.assemblyCaption strong { font-size:16px;letter-spacing:-.02em;color:var(--heading) }
+.assemblyView+.assemblyView strong { color:var(--success) }
+.assemblyCaption span { font-size:12px;font-variant-numeric:tabular-nums;color:var(--body) }
 .assemblyView canvas { display:block;width:100%;height:100%;cursor:grab;touch-action:none }
 .assemblyView canvas:active { cursor:grabbing }
 .assemblyKey,.assemblyKey span{display:flex;align-items:center}
-.assemblyKey{font-size:13px;color:#425874;border-bottom:1px solid var(--trace-rule);gap:8px 18px;flex-wrap:wrap;padding:10px 15px}
+.assemblyKey{font-size:13px;color:var(--body);border-bottom:1px solid var(--trace-rule);gap:8px 18px;flex-wrap:wrap;padding:10px 15px}
 .assemblyKey span{gap:7px}
 .assemblyKey i{width:12px;height:12px;border-radius:3px;background:#c8d8f1;border:1px solid #819abe}
 .assemblyKey .gold{background:#ffbf56;border-color:#bf680a}
 .assemblyKey .mint{background:#61d2b9;border-color:#0f9386}
-.assemblyHint{margin-left:auto;color:#566c88}
+.assemblyHint{margin-left:auto;color:var(--secondary)}
 .assemblyText small{font-size:13px;font-weight:550;padding:5px 9px;border-radius:7px}
-.toSlice{border:1px solid #d6e2f2;border-radius:8px;padding:8px 12px;min-height:37px;font-weight:600}
-.toSlice:hover{background:#edf4ff}
-.assemblyStory{display:flex;align-items:center;gap:26px;padding:19px 22px;background:#fbfdff}
+.toSlice{border:1px solid var(--border);border-radius:8px;padding:8px 12px;min-height:37px;font-weight:600}
+.toSlice:hover{background:var(--soft)}
+.assemblyStory{display:flex;align-items:center;gap:26px;padding:19px 22px;background:var(--scene-center)}
 .assemblyText{flex:1;min-width:0}
-.assemblyText h2,.assemblyBody h2{color:#142948}
+.assemblyText h2,.assemblyBody h2{color:var(--text)}
 .assemblyText h2{flex-wrap:wrap;gap:8px 15px}
-.assemblyText small{margin:0;letter-spacing:0;border:0;color:#116754;background:#ddf6f1}
+.assemblyText small{margin:0;letter-spacing:0;border:0;color:var(--success);background:var(--success-bg)}
 .assemblyText p{margin:7px 0 0;font-size:14px;line-height:1.55}
-.assemblyDiagram,.assemblyResult{width:clamp(270px,28cqw,360px);padding-right:22px;border-right:1px solid var(--border);gap:10px;color:#53709a}
+.assemblyDiagram,.assemblyResult{width:clamp(270px,28cqw,360px);padding-right:22px;border-right:1px solid var(--border);gap:10px;color:var(--muted)}
 .assemblyDiagram{display:flex;align-items:center}
-.assemblyDiagram div{flex:1;text-align:center;min-width:0;font-size:13px;color:#92480d}
-.assemblyDiagram div:last-child{color:#007361}
+.assemblyDiagram div{flex:1;text-align:center;min-width:0;font-size:13px;color:var(--warning)}
+.assemblyDiagram div:last-child{color:var(--success)}
 .assemblyDiagram div svg{display:block;width:100%;margin-bottom:6px;stroke-width:1}
 .assemblyResult{display:grid;grid-template-columns:auto 1fr;align-items:center;font-size:13px}
-.assemblyResult div{height:12px;border-radius:3px;background:#eaf1fa;overflow:hidden}
+.assemblyResult div{height:12px;border-radius:3px;background:var(--inset);overflow:hidden}
 .assemblyResult i{display:block;background:#93afd8;height:100%}
 .assemblyResult i:last-child{border-radius:3px}
 .assemblyResult div:last-child i{background:#19b598}
-.toSlice{color:#215cc9;background:#fff;gap:7px}
+.toSlice{color:var(--link);background:var(--surface);gap:7px}
 
 @container(max-width:1050px){
   .neighbours{padding:0 7px}
@@ -74,8 +74,9 @@
   .toSlice{justify-self:start}
 }
 @container(max-width:890px){
+  .assemblyBody .assemblyPair { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .assemblyBar .only { font-size:13px }
-  .assemblyKey{padding:10px 14px;background:white;border-radius:10px;border:1px solid var(--trace-rule)}
+  .assemblyKey{padding:10px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--trace-rule)}
   .assemblyStory{border:1px solid var(--trace-rule);border-radius:12px}
   .walkControls .sliceSlider{order:3}
   .walkControls .walkEditor select { width:auto;flex:none }
@@ -85,14 +86,15 @@
   .assemblyDiagram,.assemblyResult{align-self:center;border:none;padding:0;width:min(100%,320px)}
   .assemblyZoom{margin-left:auto}
 }
-@container(max-width:595px){
+@container(max-width:670px){
   .assemblyBar .only:last-of-type { margin-left:auto }
   .assemblyBar>label:first-child { flex-basis:calc(100% - 122px) }
+  .assemblyBar .only{order:3;font-size:12px}
+}
+@container(max-width:595px){
   .walkControls .walkEditor { flex-basis:100%;gap:5px;order:4 }
   .walkEditor select { font-size:12px;padding-inline:5px 20px;background-size:12px;background-position:right 3px center }
   .walkEditor .icon { width:28px;height:30px }
-  .assemblyBody .assemblyPair { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .assemblyBar .only{order:3;font-size:12px}
   .assemblyView {height:clamp(207px,52cqw,280px)}
   .assemblyCaption{padding:8px 3px;align-items:center}
   .assemblyCaption strong{font-size:13px}

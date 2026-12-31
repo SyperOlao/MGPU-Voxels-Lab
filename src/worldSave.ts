@@ -1,4 +1,4 @@
-// Reader for MGPU-Voxels WorldSave.cpp, formats 1 and 2. Never opens a file for writing.
+// Reader for MGPU-Voxels WorldSave.cpp, formats 1–3. Never opens a file for writing.
 export const maxSaveBytes=64*1024*1024
 export type Identity={
   slot:number,seed:number,version:number,minY:number,maxY:number,sea:number,step:number,
@@ -33,7 +33,7 @@ export function readSave(buffer:ArrayBuffer){
   const data=new DataView(buffer)
   require(data.getUint32(0)===0x4d475657,'Файл не содержит сигнатуру MGVW.')
   const format=data.getUint32(4,true)
-  require(format===1||format===2,'Поддерживаются только версии 1 и 2 формата world.vxl.')
+  require(format>=1&&format<=3,'Поддерживаются версии 1–3 формата world.vxl.')
   const crc=data.getUint32(end,true)
   require(checksum(new Uint8Array(buffer,0,end))===crc,'Контрольная сумма CRC-32 не совпала. Возможно, файл повреждён.')
   let cursor=8
@@ -82,13 +82,29 @@ export function readSave(buffer:ArrayBuffer){
       const height=cy*16+((index>>4)&15)
       require(index<4096&&material<10&&seen[index]!==i&&between(height,w.minY,w.maxY)&&
         !(w.version>=3&&height===w.minY&&material===0),'Недопустимая правка блока.')
-      require(!level||(format===2&&material===9&&level<32),'Недопустимый уровень воды.')
+      require(!level||(format>=2&&material===9&&level<32),'Недопустимый уровень воды.')
       if(level)partial++
       if(material===9)waterUnits+=level||32
       seen[index]=i
       materials[material]++
     }
   }
-  require(cursor===end,'После последней правки остались лишние данные.')
-  return {id,w,xz,y,sky,streaming,origin,position,angles,chunks,edits,materials,crc,format,partial,waterUnits}
+  let snowDepth=0,snowColumns=0
+  if(format===3){
+    snowDepth=float()
+    require(snowDepth>0&&snowDepth<=.25,'Недопустимая толщина снега.')
+    snowColumns=word()
+    require(snowColumns<=1048576&&end-cursor===12*snowColumns,'Некорректное число столбцов со снегом.')
+    const limit=134217725*16
+    coords.clear()
+    for(let i=0;i<snowColumns;i++){
+      const x=int(),z=int(),depth=float(),key=x+','+z
+      require(between(x,-limit,limit+15)&&between(z,-limit,limit+15)&&depth>=0&&depth<snowDepth,
+        'Недопустимые координаты или толщина снега в столбце.')
+      require(!coords.has(key),'Повтор координат снега.')
+      coords.add(key)
+    }
+  }
+  require(cursor===end,'После данных мира остались лишние байты.')
+  return {id,w,xz,y,lod,sky,streaming,origin,position,angles,chunks,edits,materials,crc,format,partial,waterUnits,snowDepth,snowColumns}
 }

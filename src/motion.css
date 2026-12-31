@@ -22,7 +22,7 @@
 }
 @container (max-width: 290px) or (407px < width < 465px) { .motionRate>span { display:none } }
 .maskMatrix button[data-was] { position:relative }
-.maskMatrix button[data-was]::after { content:attr(data-was); position:absolute; inset:0; display:grid; place-items:center; opacity:var(--old-cell,0); background:#f4f7fc; color:#627293; pointer-events:none }
-.maskMatrix [data-tone~=positive]::after { background:#c8efe8; color:#006d68 }
-.maskMatrix [data-tone~=negative]::after { background:#ffddd3; color:#a43d22 }
+.maskMatrix button[data-was]::after { content:attr(data-was); position:absolute; inset:0; display:grid; place-items:center; opacity:var(--old-cell,0); background:var(--inset); color:var(--muted); pointer-events:none }
+.maskMatrix [data-tone~=positive]::after { background:var(--success-bg); color:var(--success) }
+.maskMatrix [data-tone~=negative]::after { background:var(--error-bg); color:var(--error) }
 @media(max-width:810px) { .slicePanels .lessonCode,.stagePair .lessonCode { min-height:300px } }

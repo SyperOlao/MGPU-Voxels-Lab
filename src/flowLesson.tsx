@@ -14,7 +14,7 @@ function Basin({left,right,y,closed}:ReturnType<typeof basin>){
     </g>
   }
   return <svg viewBox="0 0 360 362" role="img" aria-label={`Слева ${left} из 32 на высоте ${y}, справа ${right} из 32`}>
-    <g fill="#446184" fontSize="16" textAnchor="middle">
+    <g fill="var(--body)" fontSize="16" textAnchor="middle">
       <text x="148" y="21">X = 15</text><text x="212" y="21">X = 16</text>
       {[0,1,2,3,4].map(i=><text key={i} x="27" y={323-i*64}>Y {i}</text>)}
     </g>
@@ -22,7 +22,7 @@ function Basin({left,right,y,closed}:ReturnType<typeof basin>){
       {[0,1,2,3].map(col=>{
         const rock=!row||row===1&&(col===0||col===3||col===2&&closed)
         return <rect key={col} x={52+col*64} y={286-row*64} width="64" height="64"
-          fill={rock?'#778ca9':'#e9f4ff'} stroke={rock?'#5e7594':'#c6daee'}/>
+          fill={rock?'#778ca9':'var(--inset)'} stroke={rock?'#5e7594':'var(--edge)'}/>
       })}
     </g>)}
     {water(116,y,left)}{water(180,1,right)}
@@ -37,10 +37,10 @@ function Pool({levels,moves}:WaterFrame){
   return <svg viewBox={`0 0 ${48*n} ${48*n}`} role="img" aria-label="Вид сверху. Числа показывают объём воды, стрелки — переносы за такт.">
     {levels.map((level,i)=><g key={i}>
       <rect x={x(i)-23} y={z(i)-23} width="46" height="46" rx="4"
-        fill={level<0?'#768ca7':level?'#1762ba':'#e1edfc'} fillOpacity={level>0?.2+.8*level/fullWater:1}
+        fill={level<0?'#768ca7':level?'#1762ba':'var(--diagram-cell)'} fillOpacity={level>0?.2+.8*level/fullWater:1}
         stroke={level>0?'#508dd7':'#bdcde0'}/>
       <text x={x(i)} y={z(i)+6} textAnchor="middle" fontSize="18" fontWeight="600"
-        fill={level>=20?'white':'#133f73'}>{level>0?level:''}</text>
+        fill={level>=20?'white':'var(--heading)'}>{level>0?level:''}</text>
     </g>)}
     {moves.map(({from,to})=>{
       const dx=x(to)-x(from),dz=z(to)-z(from)

@@ -1,0 +1,57 @@
+.ov-hint,.ov-summary a,.ov-result h3,.ov-changes b,.ov-links,.ov-choices {display:flex;align-items:center;gap:10px}
+.ov-hint {margin-top:-6px;justify-content:space-between;gap:20px}
+.ov-hint p,.ov-experiment figcaption,.ov-settings p,.ov-changes span {color:var(--secondary);font-size:14px;line-height:1.5}
+.ov-summary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ov-summary a {justify-content:flex-start;padding:12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);font-size:14px;font-weight:600}
+.ov-summary svg,.ov-result h3 svg {color:var(--link)}
+.ov-summary small {display:block;margin-top:4px;color:var(--secondary);font-size:13px;font-weight:400}
+.ov-lesson :is(.split,.ov-links,.ov-choices) {flex-wrap:wrap}
+.ov-lesson .textlink,.ov-lesson .primary {white-space:normal}
+.ov-lesson .sg-part>p,.ov-result p {font-size:16px;line-height:1.55}
+.ov-links {gap:12px 22px}
+.ov-choices {gap:7px}
+.ov-choices :is(a,button) {padding:8px 13px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-weight:550}
+.ov-summary a:hover,.ov-choices :is(a,button):hover,.ov-choices [aria-current],.ov-choices [aria-pressed=true],.ov-trail a:hover {
+  color:var(--link);border-color:var(--accent-border);background:var(--soft)
+}
+.ov-trail {display:grid;gap:8px}
+.ov-trail a {padding:15px;justify-content:start;gap:14px;color:var(--body);border:1px solid var(--border);border-radius:10px}
+.ov-trail a b {color:var(--link);background:var(--soft);border-radius:50%;width:32px;height:32px;display:grid;place-items:center;flex:none}
+.ov-trail span {font-size:15px;line-height:1.42}
+.ov-trail strong {display:block;color:var(--heading);font-size:16px;margin-bottom:3px}
+.ov-trail svg {margin-left:auto;color:var(--link)}
+.ov-experiment {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(255px,1fr);align-items:stretch;gap:24px}
+.ov-experiment figure {margin:0;display:grid;grid-template-rows:auto minmax(clamp(230px,26cqw,330px),1fr) auto;overflow:hidden;border:1px solid var(--border);border-radius:12px}
+.ov-experiment .sliceHeading {flex-wrap:wrap}
+.ov-experiment .sliceCanvas canvas {width:calc(100% - 20px);outline-offset:-3px}
+.ov-experiment figcaption {display:grid;gap:4px;padding:11px 15px}
+.ov-experiment figcaption span:first-child {display:flex;align-items:center;gap:8px;color:var(--heading);font-weight:600}
+.ov-experiment .selectedSwatch {width:14px;height:14px;border-radius:3px;flex:none}
+.ov-settings {display:grid;align-content:start;gap:17px}
+.ov-settings b {float:right}
+.ov-settings input[type=range] {display:block;width:100%;margin:12px 0 0;accent-color:var(--blue)}
+.ov-settings .sg-check {justify-content:flex-start}
+.ov-settings input {flex-shrink:0}
+.ov-result {display:grid;gap:10px;padding:18px;background:var(--inset);border-radius:12px;overflow-wrap:anywhere}
+.ov-result code {font-size:14px;color:var(--secondary)}
+.ov-changes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ov-changes div {padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:9px}
+.ov-changes b {font-size:15px;margin-bottom:6px}
+@media(max-width:1110px){
+  .ov-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .ov-hint {align-items:start;flex-direction:column;gap:8px}
+  .ov-summary {gap:8px}
+  .ov-summary a {font-size:13px;gap:6px;padding:10px}
+  .ov-summary small {font-size:12px}
+}
+@media(max-width:450px){
+  .ov-summary svg {display:none}
+}
+@container (max-width:640px) {
+  .ov-experiment,.ov-changes {grid-template-columns:minmax(0,1fr)}
+  .ov-result,.ov-trail a {padding:13px;gap:9px}
+  .ov-trail a b {width:25px;height:25px;font-size:13px}
+  .ov-choices :is(a,button) {padding:8px 10px}
+}

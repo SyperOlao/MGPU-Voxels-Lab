@@ -119,7 +119,9 @@ export function tint(color:string,factor:number){
  return 'rgb('+[16,8,0].map(n=>Math.round(Math.min(255,((rgb>>n)&255)*factor))).join(',')+')'
 }
 export type Camera={a:number,b:number,z:number}
-export type CellHighlight={point:Point,side?:{axis:number,sign:number,visible:boolean}}
+export type CellHighlight=
+ | {point:Point,side?:{axis:number,sign:number,visible:boolean}}
+ | {quad:number,side?:never}
 type Project=(p:Point)=>[number,number]
 export type SliceDrawing={
  bounds:Point,axis:number,slice:number,sign?:number
@@ -223,7 +225,7 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
   if(assembly)base=completed?'#76d6c3':'#c8d8f1'
   if(hot)base=assembly&&completed?'#32c5a5':'#ffbf56'
   // Highlight the actual surface in depth order. A buried cell has no faces here.
-  const inCell=cell&&cell.point.every((v,i)=>v===f.p[i])
+  const inCell=cell&&('quad'in cell?f.q===cell.quad:cell.point.every((v,i)=>v===f.p[i]))
   const side=inCell?cell.side:undefined
   const checked=progress>=.43&&side?.visible&&side.axis===f.axis&&side.sign===f.sign
   if(bounds)base=checked?'#69dfc3':inCell?'#ffdf9a':['','#c6d6fb','#f1c79d','#acb9d1'][f.mat]
@@ -261,7 +263,7 @@ export function paintVolume(canvas:HTMLCanvasElement,model:Volume,cam:Camera,opt
     ctx.beginPath()
     ctx.moveTo(xx[0]+u0*ux+v0*vx,yy[0]+u0*uy+v0*vy)
     ctx.lineTo(xx[0]+u1*ux+v1*vx,yy[0]+u1*uy+v1*vy)
-    ctx.strokeStyle=hot?'#17324cb3':'#2b476580';ctx.lineWidth=1;ctx.stroke()
+    ctx.strokeStyle=cell?'#fff':hot?'#17324cb3':'#2b476580';ctx.lineWidth=cell?1.5:1;ctx.stroke()
    }
   }
   if(edges){

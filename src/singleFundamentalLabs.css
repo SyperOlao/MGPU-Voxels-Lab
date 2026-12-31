@@ -1,0 +1,67 @@
+.sf-lab { font-variant-numeric:tabular-nums }
+.sf-lab .sg-row+p { margin-top:-7px }
+.sf-pair,.sf-vertices,.sf-samples { display:grid; gap:clamp(12px,2cqw,26px); align-items:stretch }
+.sf-pair { grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr); gap:12px; text-align:center; color:var(--body) }
+.sf-pair>div,.sf-grid { background:var(--inset); border-radius:12px; padding:16px; min-width:0 }
+.sf-pair>div { display:grid; align-content:start; gap:12px }
+.sf-pair>svg { align-self:center }
+.sf-pair>svg,.sf-zoom>svg:nth-child(2) { color:var(--link) }
+.sf-pair span { font-size:14px; align-self:start; line-height:1.45 }
+.sf-pair>div>svg,.sf-grid button svg { display:block; width:100%; border-radius:7px; overflow:hidden }
+.sf-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(16px,3cqw,42px) }
+.sf-lab label { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center; font-size:15px; color:var(--body) }
+.sf-lab input[type=range] { grid-column:1/-1; accent-color:var(--primary); padding:0; margin:0; cursor:pointer }
+.sf-vertices { grid-template-columns:minmax(0,1.1fr) minmax(310px,1fr) }
+.sf-vertices>div:first-child { padding:55px 11% 37px; background:var(--inset); border-radius:12px }
+.sf-triangle { position:relative; display:block; width:100%; max-width:440px; margin:auto; aspect-ratio:1.25; cursor:crosshair; touch-action:manipulation }
+.sf-triangle i,.sf-triangle span { position:absolute; transform:translate(-50%,-50%) }
+.sf-triangle i { width:7.5%; aspect-ratio:1; border-radius:50% }
+.sf-triangle i:hover { box-shadow:0 0 0 2px var(--heading) }
+.sf-triangle i[data-current=true] { outline:3px solid var(--text); box-shadow:inset 0 0 0 3px var(--surface); z-index:1 }
+.sf-triangle span { font-size:16px; font-weight:650; color:var(--heading) }
+.sf-triangle span:first-of-type { left:50%; top:-29px }
+.sf-triangle span:nth-of-type(2) { left:-9%; top:100% }
+.sf-triangle span:last-child { left:109%; top:100% }
+.sf-values { display:grid; align-content:start; gap:18px }
+.sf-component { display:grid; grid-template-columns:20px 1fr 62px; align-items:center; gap:12px; color:var(--body) }
+.sf-component strong { text-align:right; font-size:15px }
+.sf-component span,.sf-component i { display:block; height:14px; border-radius:8px }
+.sf-component span { background:var(--track) }
+.sf-rgb,.sf-presets,.sf-zoom { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.sf-rgb { border-block:1px solid var(--border); padding-block:15px; font-size:14px; color:var(--body) }
+.sf-rgb i,.sf-zoom i { display:block; width:54px; aspect-ratio:1; border-radius:10px; box-shadow:inset 0 0 0 1px #16386920 }
+.sf-rgb b { display:block; font-size:17px; margin-top:4px }
+.sf-presets { gap:8px; justify-content:center }
+.sf-presets [aria-pressed=true] { color:var(--link); background:var(--soft); border-color:var(--accent-border) }
+.sf-samples { grid-template-columns:1fr 1fr }
+.sf-grid { display:grid; justify-items:center; gap:14px; align-content:start }
+.sf-grid button { display:block; width:100%; max-width:430px; cursor:crosshair; border-radius:7px }
+.sf-zoom { color:var(--body); font-size:15px; justify-content:center; text-align:center }
+.sf-zoom svg:first-child { width:clamp(80px,9cqw,114px); border-radius:10px; overflow:hidden }
+.sf-zoom span { width:100% }
+.sf-shift { width:min(100%,560px); margin:auto }
+@container (max-width:760px) {
+  .sf-vertices,.sf-controls { grid-template-columns:minmax(0,1fr) }
+  .sf-vertices>div:first-child { padding:52px 14% 30px }
+  .sf-values { gap:10px }
+  .sf-values .sg-choices { justify-self:center }
+  .sf-presets button { font-size:13px; padding-inline:10px }
+  .sf-pair>div,.sf-grid { padding:10px }
+  .sf-pair span { font-size:13px }
+  .sf-zoom i { width:38px }
+}
+@container (max-width:560px) {
+  .sf-pair { grid-template-columns:1fr; gap:6px; justify-items:center }
+  .sf-pair>div { width:100%; max-width:380px }
+  .sf-pair>svg { transform:rotate(90deg); height:18px }
+  .sf-lab h3 { font-size:15px }
+  .sf-values .sg-choices button { font-size:13px; padding:9px 7px; text-align:center }
+  .sf-triangle i[data-current=true] { outline-width:2px; box-shadow:inset 0 0 0 2px var(--surface) }
+  .sf-samples { gap:6px }
+  .sf-grid { padding:8px 6px; gap:10px; grid-template-rows:40px auto auto; text-align:center; align-items:start }
+  .sf-zoom { font-size:13px; gap:7px 4px }
+  .sf-zoom svg:first-child { width:50% }
+  .sf-zoom svg:nth-child(2) { width:14px }
+  .sf-zoom i { width:25% }
+  .sf-zoom b { display:block }
+}

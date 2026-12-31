@@ -1,0 +1,95 @@
+.uw-visual {font-variant-numeric:tabular-nums}
+.uw-visual>.cm-model {max-height:176px}
+.uw-mode,.uw-checks,.uw-checks span,.uw-commands,.uw-commands button,.uw-commands span,.uw-empty {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.uw-mode,.uw-checks {gap:8px 12px;flex-wrap:wrap;font-weight:600;color:var(--heading)}
+.uw-mode>.ww-buttons button {padding:5px 11px;min-height:31px}
+.uw-payload,.uw-transfer,.uw-commands {
+  width:min(100%,420px);
+  border-radius:12px;
+  background:var(--surface);
+  border:1px solid var(--edge);
+}
+.uw-payload {padding:12px 15px;color:var(--body)}
+.uw-payload>div {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.uw-payload>div:first-child {color:var(--heading);font-size:15px}
+.uw-payload strong {color:var(--ink)}
+.uw-payload>div:last-child {margin-top:5px}
+.uw-payload .uw-bar {height:9px;border-radius:4px;overflow:hidden;gap:0;margin:10px 0}
+.uw-bar i {height:100%;background:#4379f2}
+.uw-bar i+i {flex:1;background:#12a085}
+.uw-payload span {display:flex;align-items:center;gap:7px}
+.uw-payload span::before {content:"";width:9px;height:9px;background:#4379f2;border-radius:3px}
+.uw-payload>div:last-child span::before {background:#12a085}
+.uw-commands {padding:5px;flex-wrap:wrap;gap:3px}
+.uw-commands button {
+  flex:auto;
+  padding:7px;
+  min-height:40px;
+  border-radius:8px;
+  font-size:14px;
+  color:var(--body);
+}
+.uw-commands span {font-size:12px;font-weight:600;width:21px;height:21px;border-radius:50%;background:var(--inset)}
+.uw-commands button:hover {background:var(--inset)}
+.uw-commands button[aria-pressed=true] {background:var(--tint);color:var(--ink);font-weight:600}
+.uw-commands button[aria-pressed=true] span {color:white;background:var(--primary)}
+.uw-transfer {display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:6px;padding:12px}
+.uw-transfer>span {display:grid;justify-items:center;gap:6px;color:var(--ink);font-weight:600}
+.uw-transfer svg {width:31px;height:31px}
+.uw-transfer>div>span {font-size:13px;color:var(--secondary)}
+.uw-transfer[data-phase=done]>span:last-child,.uw-transfer[data-phase=done] b {color:var(--success)}
+.uw-track {height:5px;background:var(--track);position:relative;margin:12px 8px;border-radius:5px}
+.uw-track i {
+  position:absolute;
+  top:50%;
+  left:0;
+  width:16px;
+  height:16px;
+  transform:translate(-50%,-50%);
+  background:var(--primary);
+  border:2px solid var(--surface);
+  box-shadow:0 0 0 2px var(--accent-border);
+  border-radius:5px;
+}
+.uw-transfer[data-phase=sent] i {left:50%}
+.uw-transfer[data-phase=done] i {left:100%;background:var(--success);box-shadow:0 0 0 2px var(--success-border)}
+.uw-transfer[data-phase=done] .uw-track {background:var(--success)}
+.uw-pair>div {min-width:0}
+.uw-pair b {gap:5px}
+.uw-empty {
+  width:100%;
+  height:clamp(108px,31cqw,180px);
+  flex-direction:column;
+  border:1px dashed var(--border);
+  color:var(--secondary);
+  border-radius:10px;
+  padding:6px;
+}
+.uw-checks span {padding:7px 10px;border-radius:8px;font-size:13px;background:var(--surface);border:1px solid var(--edge)}
+.uw-checks svg {width:15px;height:15px}
+.uw-checks span[data-ok=true] {color:var(--success);border-color:var(--success-border);background:var(--success-bg)}
+@keyframes uwSend {from{left:0}to{left:100%}}
+@media (prefers-reduced-motion:no-preference) {
+  .uw-transfer[data-phase=sent] i {animation:uwSend 1.65s ease-in-out infinite}
+  .uw-bar i {transition:width .25s ease}
+}
+@container (max-width:430px) {
+  .uw-commands button {font-size:13px;gap:4px;padding:5px}
+  .uw-payload {padding:10px;font-size:13px}
+  .uw-payload>div:first-child {font-size:14px}
+  .uw-visual .cw-controls button,.uw-visual>.primary {font-size:13px;padding:7px 9px;white-space:normal;height:auto}
+}
+@container (max-width:350px) {
+  .uw-mode,.uw-checks {font-size:13px;gap:6px}
+  .uw-commands button {flex-basis:28%;flex-direction:column;font-size:12px;padding:4px 1px}
+  .uw-transfer {padding:9px 5px;font-size:13px;grid-template-columns:38px 1fr 38px}
+  .uw-checks span {font-size:12px;padding-inline:5px}
+  .uw-transfer>div>span,.uw-payload {font-size:12px}
+  .uw-payload>div:first-child {font-size:13px}
+  .uw-visual .ww-buttons button {font-size:13px;padding-inline:6px}
+}

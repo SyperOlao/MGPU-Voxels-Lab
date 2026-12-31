@@ -1,0 +1,63 @@
+.uv-settings,.uv-settings label,.uv-next { display:flex; align-items:center; gap:10px; font-size:15px; color:var(--body) }
+.uv-settings,.uv-next { flex-wrap:wrap; gap:12px 20px; padding:0 var(--pad) 16px }
+.uv-settings label { cursor:pointer }
+.uv-settings input[type=checkbox] { width:18px; height:18px; margin:0; accent-color:var(--first); flex:none }
+.uv-pair {
+  display:grid; grid-template-columns:minmax(0,.66fr) 28px minmax(0,1fr);
+  gap:clamp(10px,1.8cqw,20px); align-items:stretch;
+  padding:18px var(--pad); background:var(--soft); border-block:1px solid var(--border);
+}
+.uv-pair>svg { color:var(--link); place-self:center }
+.uv-pair h3 { font-size:16px; color:var(--heading); display:flex; flex-wrap:wrap; align-items:center; gap:5px 12px; margin-bottom:9px }
+.uv-pair h3 span { color:var(--warning); background:var(--warning-bg); padding:3px 8px; border-radius:6px; font-size:13px; letter-spacing:0 }
+.uv-pair p { margin-top:7px; color:var(--body); font-size:14px; line-height:1.45 }
+.uv-window { position:relative; border-radius:9px 9px 0 0; overflow:hidden; box-shadow:0 0 0 2px #fff }
+.uv-window svg { width:100%; display:block }
+.uv-window::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent calc(100% - 1px),#fff8 100%) left/8.33333% 100% }
+.uv-gone,.uv-new { position:absolute; inset-block:0 }
+.uv-gone { left:0; background:#1b365d80; border-right:2px solid white }
+.uv-new { right:0; box-shadow:inset 0 0 0 3px #ffb347; background:#ffbe4a16 }
+.uv-costs { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:1px; margin-top:2px }
+.uv-costs span { background:var(--track); color:var(--heading); line-height:27px; font-size:14px; font-weight:650; text-align:center }
+.uv-costs [data-new=true] { color:var(--warning); background:var(--warning-bg) }
+.uv-costs [data-error=true] { color:white; background:#b33832 }
+.uv-current .pc-owners { font-size:13px; line-height:1.8; margin-top:2px; overflow:hidden; border-radius:0 0 7px 7px }
+.uv-current .pc-owners b { white-space:nowrap; overflow:hidden }
+.uv-decision { display:grid; gap:12px; padding:16px var(--pad) }
+.uv-times { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; font-size:15px; font-weight:600 }
+.uv-times span { display:flex; align-items:center; flex-wrap:wrap; gap:6px; background:var(--tint); color:var(--gpu-text); padding:10px 14px; border-radius:8px }
+.uv-times b { margin-left:auto }
+.uv-next span { flex:1 1 270px; font-size:14px }
+.uv-compare { display:grid; gap:15px }
+.uv-compare>div { display:grid; grid-template-columns:255px 60px minmax(0,1fr) 75px; gap:14px; align-items:center; font-size:15px; color:var(--body) }
+.uv-compare strong { font-weight:550 }
+.uv-compare b { text-align:right }
+.uv-compare>div>div { background:var(--track); border-radius:4px; overflow:hidden }
+.uv-compare i { display:block; height:17px; background:#91a5bf; border-radius:4px }
+.uv-compare>div:nth-child(2) i { background:var(--first) }
+.uv-compare>div:last-child i { background:var(--second) }
+@container (max-width:780px) {
+  .uv-pair { grid-template-columns:minmax(0,1fr); gap:6px }
+  .uv-pair>svg { transform:rotate(90deg); height:19px }
+  .uv-old { width:min(100%,330px); justify-self:center }
+  .uv-current { width:min(100%,520px); justify-self:center }
+  .uv-compare>div { grid-template-columns:1fr auto auto; font-size:14px; gap:6px 12px }
+  .uv-compare>div>div { grid-column:1/-1; grid-row:2 }
+  .uv-compare i { height:11px }
+}
+@container (max-width:600px) {
+  .uv-lesson .dg-steps { display:grid; grid-template-columns:1fr 1fr }
+  .uv-lesson .dg-steps button { padding:7px 4px; font-size:13px; gap:6px }
+  .uv-settings,.uv-next { flex-direction:column; align-items:stretch; font-size:14px }
+  .uv-settings .sg-choices { align-self:stretch }
+  .uv-settings .sg-choices button { flex:1; padding-inline:4px }
+  .uv-next span { flex:auto }
+  .uv-times span { padding:8px; font-size:13px; flex-direction:column; align-items:start }
+  .uv-times b { margin:0 }
+  .uv-pair p { font-size:13px }
+  .uv-current .pc-owners { font-size:0; height:7px }
+  .uv-costs span { line-height:23px; font-size:13px }
+}
+@container (min-width:781px) and (max-width:980px) {
+  .uv-current .pc-owners { font-size:11px }
+}

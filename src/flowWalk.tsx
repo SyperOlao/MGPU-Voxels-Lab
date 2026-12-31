@@ -20,9 +20,9 @@ function Section({label,rows}:{label:string,rows:number[][]}){
     {rows.map((row,y)=>row.map((level,x)=>{
       const h=size*Math.max(0,level)/fullWater
       return <g key={y+'-'+x} transform={`translate(${105+(x-row.length/2)*size} ${77+(y-rows.length/2)*size})`}>
-        <rect width={size} height={size} fill={level<0?'#7186a4':'#e0eeff'} stroke="#a3bfdf"/>
+        <rect width={size} height={size} fill={level<0?'#7186a4':'var(--diagram-cell)'} stroke="#a3bfdf"/>
         {level>0&&<rect x="1" y={size-h} height={h} width={size-2} fill="#56b5ed"/>}
-        {level>=0&&<text x={size/2} y={size/2+5} className="tileLabel">{level}</text>}
+        {level>=0&&<text x={size/2} y={size/2+5} className="tileLabel sampleLabel">{level}</text>}
       </g>
     }))}
   </Diagram>
@@ -33,7 +33,7 @@ function Cross({count}:{count:number}){
   return <Diagram label="После такта">
     {[[0,0],[1,0],[-1,0],[0,-1],[0,1]].map(([x,z],i)=>
       <g key={i} transform={`translate(${105+x*48} ${77+z*48})`}>
-        <rect x="-23" y="-23" width="46" height="46" rx="4" fill={i>count?'#7186a4':i?'#afe0ff':'#1564be'}/>
+        <rect x="-23" y="-23" width="46" height="46" rx="4" fill={i>count?'#7186a4':i?'var(--diagram-highlight)':'#1564be'}/>
         {i<=count&&<text y="6" className={i?'tileLabel':'lightLabel'}>{i?share:fullWater-count*share}</text>}
       </g>)}
   </Diagram>

@@ -1,0 +1,51 @@
+.sn-visual {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+  text-align:center;
+  font-size:14px;
+}
+.sw-stage .sn-visual {padding-block:16px}
+.sn-visual .cw-controls select {width:auto;margin:0;padding:0 6px 0 10px;appearance:auto;background:var(--surface)}
+.sn-map {width:min(100%,396px);border:1px solid var(--accent-border);border-radius:11px}
+.sn-legend,.sn-legend span,.sn-progress,.sn-progress span {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.sn-legend,.sn-progress {flex-wrap:wrap;font-weight:550;max-width:100%}
+.sn-legend {gap:8px 17px}
+.sn-legend svg,.sn-progress svg {width:17px;height:17px;flex:none}
+.sn-legend svg {color:var(--ink)}
+.sn-legend [data-shadows=true],.sn-legend [data-shadows=true] svg {color:var(--warning)}
+.sn-legend [data-shadows=false],.sn-legend [data-shadows=false] svg {color:var(--secondary)}
+.sn-progress span {
+  color:var(--warning);
+  background:var(--warning-bg);
+  border:1px solid var(--warning-border);
+  border-radius:8px;
+  padding:7px 10px;
+}
+.sn-progress [data-done=true] {background:var(--success-bg);color:var(--success);border-color:var(--success-border)}
+.sn-rain {background:#1b365e55;stroke:white;stroke-width:1.55;stroke-linecap:round}
+.sn-rain path:nth-child(even) {opacity:.55}
+@keyframes snRain {from {transform:translate(13px,-39px)}to {transform:translate(-13px,39px)}}
+@media (prefers-reduced-motion:no-preference) {
+  .sn-direction {transition:transform .35s ease-in-out}
+  .sn-rain path {animation:snRain linear infinite}
+}
+@container (max-width:390px) {
+  .sn-legend,.sn-progress {font-size:13px;gap:6px 9px}
+  .sn-progress span {padding:6px;gap:4px}
+  .sn-progress span svg {display:none}
+  .sn-visual .uw-pair b,.sn-visual .uw-pair span {font-size:12px}
+  .sn-visual .uw-pair b svg {display:none}
+}
+@container (max-width:310px) {
+  .sn-legend,.sn-progress {font-size:12px}
+  .sn-progress>svg {display:none}
+  .sn-visual>.primary {font-size:13px;padding:0 10px}
+}

@@ -71,8 +71,8 @@ function tone(rgb:number,m:number){
  let t=(c:number)=>Math.min(255,Math.round(c*m+Math.max(0,1-m)*22))
  return 'rgb('+t(rgb>>16)+','+t(rgb>>8&255)+','+Math.min(255,t(rgb&255)+Math.max(0,1-m)*26)+')'
 }
-export function paint(canvas:HTMLCanvasElement,map:ReturnType<typeof generate>,angle:number,pitch:number,zoom:number,mode:number,pass=3){
- const W=canvas.clientWidth,H=canvas.clientHeight,ratio=Math.min(2.5,Math.max(1.5,window.devicePixelRatio))
+export function paint(canvas:HTMLCanvasElement,map:ReturnType<typeof generate>,angle:number,pitch:number,zoom:number,mode:number,pass:number|'geometry'=3,viewport=canvas){
+ const W=viewport.clientWidth,H=viewport.clientHeight,ratio=Math.min(2.5,Math.max(1.5,window.devicePixelRatio))
  if(!W||!H)return
  canvas.width=W*ratio;canvas.height=H*ratio
  const c=canvas.getContext('2d')!
@@ -91,9 +91,9 @@ export function paint(canvas:HTMLCanvasElement,map:ReturnType<typeof generate>,a
  for(const f of faces){
   const a=f.i===1||f.i===3?Z:X,b=f.i===0?Z:Y
   c.beginPath();c.moveTo(f.X-a[0]-b[0],f.Y-a[1]-b[1]);c.lineTo(f.X+a[0]-b[0],f.Y+a[1]-b[1]);c.lineTo(f.X+a[0]+b[0],f.Y+a[1]+b[1]);c.lineTo(f.X-a[0]+b[0],f.Y-a[1]+b[1]);c.closePath()
-  const light=(f.i===0?1.045:f.i===1||f.i===3?.67:.86)*f.light
+  const faceLight=f.i===0?1.045:f.i===1||f.i===3?.67:.86
   let color=mode===2?[0x65b3ff,0xa18afa,0x55dfbf,0xffbb60][+(f.x>0)+2*+(f.z>0)]:f.color
-  let fill=tone(color,light)
+  let fill=pass==='geometry'?tone(0xa6afba,faceLight):tone(color,faceLight*f.light)
   if(pass===0)fill=tone(0xb5c6e1,.86+f.D*.017)
   if(pass===1)fill=tone([0x83ff89,0xff8282,0x8181ff,0x008080,0x808000][f.i],1)
   if(pass===2)fill=tone(0xf6f8ff,1-f.occlusion*.18)

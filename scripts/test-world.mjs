@@ -8,6 +8,9 @@ const {outputFiles}=await build({
     export * from './src/world'
     export * from './src/worldStages'
     export * from './src/worldSave'
+    export * from './src/blockGeneration'
+    export * from './src/chunkLod'
+    export * from './src/weatherSurface'
     export * from './src/flow'
     export * from './src/landscape'
     export * from './src/stageRunner'
@@ -45,6 +48,20 @@ assert.deepEqual([1,2,3,4,5,16,17,256].map(paletteBits),[0,1,2,2,4,4,8,8])
 assert.equal(chunkWindow(0,3,2).active.count,245)
 assert.equal(chunkWindow(0,3,2).reserve,322)
 for(const y of [-80,-64,79,95])assert.equal(chunkWindow(y,3,2).active.count,147)
+for(const eye of [-80,-64,0,79,95])for(let radius=0;radius<=4;radius++){
+  const w=chunkWindow(eye,3,radius,true)
+  assert.equal(w.active.count,49*(2*radius+1))
+  assert.ok(w.active.bottom>=-4&&w.active.top<=4)
+}
+assert.equal(chunkWindow(-64,3,2,true).center,-2)
+assert.equal(chunkWindow(79,3,2,true).center,2)
+const priorityOrder=(movement,edit=false,visible=true)=>world.loadOrder([4,-3,2,1].map(x=>({
+  x,y:0,z:0,background:x===4,edit:x===4||x===-3&&edit,visible:x!==-3||visible
+})),[movement,0,0]).map(c=>c.x)
+assert.deepEqual(priorityOrder(1),[1,2,-3,4])
+assert.deepEqual(priorityOrder(-1),[1,-3,2,4])
+assert.deepEqual(priorityOrder(-1,false,false),[1,2,-3,4])
+assert.deepEqual(priorityOrder(1,true,false),[-3,1,2,4])
 assert.equal(chunkWindow(-1,3,2).center,-1)
 assert.equal(chunkWindow(79,5,2).requested,605)
 assert.equal(chunkWindow(0,128,4).active.count,594441)
@@ -130,9 +147,9 @@ assert.equal(meeting.levels[24],10)
 // MGVW words in WorldSave::Encode order. Use an independent checksum.
 const id='1-17-5--64-79-7-10-28-7-4-20'
 assert.equal(world.previewId(17,1),id)
-function save(format=1,material=9,level=0,index=0){
+function save(format=1,material=9,level=0,index=0,snow=[]){
   const words=[1,17,5,-64,79,7,10,28,7,4,20, 3,2,0,0,-1, 3,70,25,2,1, 1,
-    0,0,0, 0,0,0,0,0,0, 1, -1,1,0,1, (level<<24)|(material<<16)|index]
+    0,0,0, 0,0,0,0,0,0, 1, -1,1,0,1, (level<<24)|(material<<16)|index,...snow]
   const bytes=Buffer.alloc(12+id.length+words.length*4+4)
   bytes.write('MGVW')
   bytes.writeUInt32LE(format,4)
@@ -151,6 +168,17 @@ const partial=world.readSave(save(2,9,16))
 assert.equal(partial.partial,1)
 assert.equal(partial.waterUnits,16)
 assert.equal(world.readSave(save(2,0)).materials[0],1)
+const snowy=(...data)=>world.readSave(save(3,9,16,0,data))
+const quarter=0x3e800000,eighth=0x3e000000
+const snow=snowy(quarter,2,-1,0,0,0,0,eighth)
+assert.equal(snow.snowDepth,.25)
+assert.equal(snow.snowColumns,2)
+assert.equal(snow.waterUnits,16)
+assert.equal(snowy(eighth,0).snowColumns,0)
+for(const bad of [[0,0],[0x3f800000,0],[0x7fc00000,0],[quarter,1],[quarter,0,1],
+    [quarter,1,0,0,quarter],[quarter,1,2147483647,0,0],[quarter,2,1,-1,0,1,-1,eighth]]){
+  assert.throws(()=>snowy(...bad))
+}
 for(const invalid of [save(3),save(1,9,1),save(2,9,32),save(2,3,7),save(1,10),save(2,9,0,4096),original.slice(0,8)])
   assert.throws(()=>world.readSave(invalid))
 new Uint8Array(original)[24]^=1
@@ -374,11 +402,13 @@ for(const [stage,groups] of [[6,[profile]],[7,[tree,vein]],[8,[flooded,canopy]]]
   }
 }
 for(const example of [bridge,leaves,lake])for(const seed of [0,4294967295])play(example,{seed})
-assert.equal(worldStages.length,9)
+assert.equal(worldStages.length,11)
+const scaling=JSON.parse(await readFile('src/scalingSources.json','utf8'))
+assert.equal(scaling.sha,world.scalingSha)
 assert.equal(worldStage('world-9').code.file,'WorldSave.cpp')
 worldStages.forEach(({code,build},i)=>{
   assert.equal(worldStage('world-'+(i+1)).number,'6.5.'+(i+1))
-  assert.equal(!!code,i<5||i===8)
+  assert.equal(!!code,i<5||i>=8)
   if(!code){
     assert.equal(build,i+1)
     for(const {path,from,to,lines,active} of excerpts[build]){
@@ -388,7 +418,72 @@ worldStages.forEach(({code,build},i)=>{
   }
   if(code)for(const n of code.active){
     assert.ok(n>=code.from&&n<=code.to)
-    assert.ok(sources[code.file][n].trim())
+    if(i<9)assert.ok(sources[code.file][n].trim())
+    else assert.ok(scaling.sources[code.file].some(part=>part.lines[n-part.from]?.trim()))
   }
 })
-console.log('OK: 6.5.1–6.5.9, C++/Wasm v1–5, 99 volume planes, meshing, 3D picking, edits, weather, flow, MGVW v1/v2, water sorting, raycast, source lines and 11 step-by-step examples')
+const {cellIndex,cellCoords,generateBlocks,referenceChunk,applyEdits,packHalo,reduceChunk,selectLod,filterReady,fitWindow}=world
+const origins=[[0,0,0],[32,16,16],[-32,0,32],[0,-16,0],[-32,0,-16],[80,16,80],[0,-64,0],[-16,16,0],[-16,0,0]]
+for(const seed of [0,17,4294967295])for(const origin of origins){
+  const {cells}=generateBlocks(seed,origin),cpu=referenceChunk(seed,origin)
+  assert.deepEqual(cells,cpu.cells,'ID mismatch at '+origin+' seed '+seed)
+  const edits=new Map([[0,0],[1,1],[2,9],[3,7],[4095,4]])
+  const {words,packed,readback}=applyEdits(cells,edits)
+  assert.equal(words[0],0x07090100)
+  assert.equal(readback,8192)
+  assert.equal(applyEdits(cells,new Map()).readback,4096)
+  const halo=packHalo(packed,cpu.block)
+  for(let i=0;i<halo.length;i++){
+    const xyz=[Math.floor(i/324)-1,Math.floor(i/18)%18-1,i%18-1]
+    const edges=xyz.filter(v=>v<0||v===16).length
+    assert.equal(halo[i],edges>1?0:edges?cpu.block(...xyz):edits.get(cellIndex(...xyz))??cpu.block(...xyz))
+  }
+  for(const level of [1,2]){
+    const reduced=reduceChunk(cells,level,[cellIndex(9,9,9)])
+    cells.forEach((id,i)=>{
+      const xyz=cellCoords(i)
+      assert.equal(cellIndex(...xyz),i)
+      if(xyz.some(v=>!v||v===15)||xyz.every(v=>v>=8&&v<12)||id===9||id===6||
+        [-256,256,-16,16,-1,1].some(d=>cells[i+d]===9))assert.equal(reduced[i],id)
+    })
+  }
+}
+const cube=new Uint8Array(4096),idx=cellIndex(4,4,4)
+for(let i=0;i<4;i++)cube[idx+(i>>1)*256+i%2]=i%2?3:2
+assert.equal(reduceChunk(cube,1)[idx+16],2) // Occupancy tie, then lower surface ID.
+cube[idx]=0
+assert.equal(reduceChunk(cube,1)[idx+1],0)
+assert.equal(reduceChunk(cube,1,[idx])[idx+1],3)
+assert.equal(reduceChunk(cube,1,[],5)[idx+1],3)
+cube[idx+32]=6
+assert.equal(reduceChunk(cube,1)[idx+1],3)
+let lod=0
+assert.deepEqual([2,3,4,6,7,6,5,3,2].map(x=>lod=selectLod([0,-x,1],lod)),[0,0,1,1,2,2,1,1,0])
+assert.equal(selectLod([0,0,10],2,0),0)
+assert.equal(selectLod([0,0,10],2,1),1)
+assert.deepEqual(filterReady([2,2,2],[0,0,1],[true,true,false]),[2,2,2])
+assert.deepEqual(filterReady([2,2,2],[0,0,1],[true,true,true]),[0,0,1])
+const budget={xz:128,y:2,ram:128,vram:64,gpuMesh:true,gpuGeneration:false}
+assert.equal(fitWindow(budget).plan.radius,6)
+assert.equal(fitWindow({...budget,gpuMesh:false}).plan.radius,4)
+assert.equal(fitWindow({...budget,gpuGeneration:true}).plan.radius,4)
+assert.equal(fitWindow({...budget,xz:6}).plan.ring,true)
+assert.equal(fitWindow({...budget,xz:4,gpuGeneration:true}).plan.ring,false)
+assert.equal(fitWindow({...budget,xz:4,gpuGeneration:true}).plan.radius,4)
+const {snowCover,waterfall,waterDrop,waterContact,waterHeight}=world
+assert.equal(snowCover(30,100,0,true).depth,.25)
+assert.equal(snowCover(8,100,0,true).columns,1)
+assert.equal(snowCover(8,100,5,true).columns,0)
+assert.equal(snowCover(8,100,5,true).depth,0)
+assert.ok(Math.abs(snowCover(8,50,0,false).depth-.1)<1e-5)
+assert.equal(waterfall(4,false).falls.length,2)
+assert.equal(waterfall(4,true).falls.length,1)
+assert.deepEqual(waterfall(8,false).rows[4].slice(1),[32,28,24,20,16,12,8,4,0])
+assert.equal(waterDrop([0,8,0,24]),64)
+assert.equal(waterDrop([0,8,0,24],true),0)
+const drops=[96,64,32,64]
+assert.equal(waterHeight(drops,.5,.5),.5)
+assert.equal(waterContact(drops,.5,.25),0)
+assert.equal(waterContact(drops,.5,.5625),.75)
+assert.equal(waterContact(drops,.5,1),undefined)
+console.log('OK: 6.5.1–6.5.11, C++/Wasm v1–5, 99 volume planes, meshing, 3D picking, edits, weather, flow, MGVW v1–3, water sorting, raycast, source lines, LOD, memory budgets and 110592 shader IDs')

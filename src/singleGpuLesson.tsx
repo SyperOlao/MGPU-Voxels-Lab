@@ -3,13 +3,23 @@ import {ArrowRight,ArrowRightLeft,ChevronRight,RotateCcw,Scan,Layers,Box,Monitor
 import {FramePlayer} from './framePlayer'
 import {Processor,GraphicsCard,BufferLayers,Monitor,Landscape} from './singleGpuArt'
 import {displayState,drawPixels,facePixels,height,overlap,width} from './singleGpuModel'
+import {IslandLab,FilterLab,BlendLab,TimingLab,WaveLab} from './singleGpuLabs'
+import {Terms} from './singleGpuTerms'
+import {CameraLab,VertexLab,SampleLab} from './singleFundamentalLabs'
+import {EffectLesson} from './effectLesson'
+import {ShadingLesson} from './shadingLesson'
+import {GpuCourse} from './gpuCourse'
+import {singlePractice} from './renderPractice'
+import {BufferLesson} from './bufferLesson'
+import {singleChapters,type SingleChapter} from './singleCourseModel'
+import {quizzes,attemptsKey} from './singleQuestions'
 
 const stages=[
   {image:Processor,name:'Процессор',verb:'Даёт команды',text:<>
-    Ты повернул камеру к реке. <b>Процессор (CPU)</b> обновляет положение камеры, выбирает объекты и отправляет видеокарте список команд. Например, нарисовать берег, деревья и оранжевый блок.
+    Ты повернул камеру к реке. <b>Центральный процессор (CPU)</b> обновляет положение камеры, выбирает объекты и записывает команды. Например, взять модель дерева, использовать текстуру коры и нарисовать ствол. Затем CPU отправляет список в очередь видеокарты.
   </>},
   {image:GraphicsCard,name:'Видеокарта',verb:'Рисует сцену',text:<>
-    Вся сцена достаётся одной видеокарте. Её <b>графический процессор (GPU)</b> рисует модели по треугольникам. Он вычисляет цвет каждой крошечной клетки картинки. Такая клетка называется <b>пикселем</b>.
+    Одна видеокарта получает всю сцену. Внутри её <b>графического процессора (GPU)</b> много вычислительных блоков. Они могут одновременно выполнять одну программу для разных вершин, а затем для разных участков картинки. Например, вычислять цвет воды сразу во многих точках.
   </>},
   {image:BufferLayers,name:'Буферы',verb:'Хранят результат',text:<>
     <b>Буфер</b> — это участок памяти для данных. Представь два листа в клетку в памяти видеокарты. В одну и ту же клетку на первом листе GPU записывает <b>цвет</b>, а на втором — <b>глубину</b>. По ней видно, что ближе к камере.
@@ -19,7 +29,7 @@ const stages=[
   </>}
 ]
 
-function FramePath({go}:{go:(page:number)=>void}){
+function FramePath(){
   return <FramePlayer title="Путь одного кадра" count={stages.length}>{(step,jump)=><>
     <div className="sg-path">
       {stages.map(({image:Image,name,verb},i)=><button key={name} aria-pressed={i===step} onClick={()=>jump(i)}>
@@ -34,7 +44,22 @@ function FramePath({go}:{go:(page:number)=>void}){
     </div>
     <div className="sg-caption" aria-live="polite">
       <p>{stages[step].text}</p>
-      {step===2&&<button className="textlink sg-more" onClick={()=>go(17)}>Разобрать буферы отдельно<ArrowRight size={16}/></button>}
+      {step===0&&<a className="textlink sg-more" href="#cpu-render">Что ещё делает CPU при рендере<ArrowRight size={16}/></a>}
+      {step===2&&<a className="textlink sg-more" href="#buffers">Изучить буферы на 1 GPU<ArrowRight size={16}/></a>}
+      <details>
+        <summary>Как команды и данные проходят через видеокарту?</summary>
+        <p><b>Графический API</b> — набор команд, доступных программе. Например, через Direct3D 12 или Vulkan движок указывает, где взять вершины, какой шейдер запустить и в какое изображение писать результат. Драйвер помогает выполнить это на конкретном устройстве.</p>
+        <p><b>Видеопамять (VRAM)</b> хранит модели, текстуры и промежуточные изображения. На отдельной видеокарте это обычно собственная память. Встроенный GPU может использовать общую оперативную память с CPU. Если дерево не изменилось, его модель можно оставить в памяти и передать только новое положение камеры.</p>
+        <p><b>Вызов отрисовки</b> (draw call) запускает обработку набора вершин. Например, у десяти одинаковых деревьев одна модель и десять положений. Их можно нарисовать одним вызовом с десятью экземплярами. Этот приём называется инстансингом.</p>
+        <p><b>Графический конвейер</b> — последовательность операций над данными. Для обычной отрисовки треугольников GPU вычисляет позиции вершин, определяет покрытие клеток, получает цвета и учитывает глубину. Разные части GPU могут работать с разными треугольниками одновременно.</p>
+        <p>Один кадр часто требует нескольких <b>проходов</b>. Проход — группа команд с общей задачей и результатом. Например, сначала рисуем глубину с точки зрения солнца, затем используем её для теней при рисовании из камеры, а в конце корректируем яркость готовой картинки.</p>
+      </details>
+      <WaveLab/>
+      <details>
+        <summary>Чем трассировка лучей отличается от растеризации?</summary>
+        <p>В сцене с островом мы начинаем с треугольника и выясняем, какие клетки экрана он накрыл. При <b>трассировке лучей</b> (ray tracing) можно начать с точки на экране. Проведи луч из камеры через эту точку в мир и найди ближайшую непрозрачную поверхность на его пути.</p>
+        <p>Допустим, луч попал в воду. Если пустить оттуда луч в направлении отражения и встретить стену маяка, цвет стены поможет нарисовать отражение. Луч к солнцу покажет, не перекрыл ли кто-то свет. Движок может совместить оба подхода на одной карте, например получить видимые поверхности растеризацией, а отражения — лучами.</p>
+      </details>
     </div>
   </>}</FramePlayer>
 }
@@ -185,6 +210,11 @@ function DepthLesson(){
       {!both&&<button className="textlink" onClick={()=>pick(overlap)}>К пересечению<ChevronRight size={16}/></button>}
     </div>
     <details>
+      <summary>Что изменится, если перед блоком поставить стекло?</summary>
+      <p>Для непрозрачного блока достаточно выбрать ближайшую поверхность. Через стекло видно ещё и фон. В таких случаях применяют <b>смешивание цветов</b> (blending). Число α, или альфа, здесь обозначает непрозрачность. При α = 0,25 берём 25% цвета стекла и 75% уже записанного цвета.</p>
+      <p>Часто сначала рисуют непрозрачные объекты, затем прозрачные от дальних к ближним. Для стекла оставляют проверку глубины, чтобы спрятать его за стеной, но отключают запись глубины. Иначе один прозрачный слой может закрыть другой до смешивания.</p>
+    </details>
+    <details>
       <summary>Сколько памяти займут эти сетки в Full HD?</summary>
       <p>Здесь 10 × 8 = 80 пикселей. В Full HD их 1920 × 1080 = 2 073 600. Если цвет одного пикселя занимает 4 байта, для всей картинки понадобится 8 294 400 байт, или около 8,3 МБ.</p>
       <p>Если для глубины тоже отвести по 4 байта, вместе эти две сетки займут около 16,6 МБ. Для моделей, текстур и других буферов понадобится ещё память.</p>
@@ -221,6 +251,11 @@ function Presentation(){
         <>Следи за оранжевым блоком. Видеокарта рисует его на новом месте в буфере {next.name}. Пока на экране остаётся целый кадр {current}.</>}</p>
     </div>
     <details>
+      <summary>Почему 60 Гц и 60 FPS обозначают разные вещи?</summary>
+      <p><b>Частота обновления</b> в герцах (Гц) показывает, сколько раз за секунду монитор обновляет изображение. FPS показывает, сколько кадров за это время подготовлено. При фиксированных 60 Гц и равномерных 30 FPS один кадр можно показывать два обновления подряд.</p>
+      <p>Если сменить источник изображения посреди обновления, сверху останется часть старого кадра, а снизу появится часть нового. Такой разрыв особенно заметен при повороте камеры. <b>Вертикальная синхронизация</b> (VSync) согласует смену кадров с обновлением монитора. Ожидание следующего обновления может добавить задержку.</p>
+    </details>
+    <details>
       <summary>Как это устроено в DirectX 12?</summary>
       <p>Набор буферов окна называется цепочкой обмена (swap chain). В этой модели буфер с видимой картинкой называют передним (front buffer), а тот, куда рисует GPU, — задним (back buffer). Для простоты здесь два буфера, в MGPU-Voxels их три. В обоих случаях рисовать может одна видеокарта.</p>
       <p>На схеме мы разделили рисование и показ на два нажатия. В программе процессор может вызвать Present сразу после отправки команд, пока GPU ещё рисует. Система покажет кадр, когда он будет готов. Сетка на половине картинки условно обозначает незавершённую работу.</p>
@@ -228,13 +263,32 @@ function Presentation(){
   </section>
 }
 
-export function SingleGpuLesson({go}:{go:(page:number)=>void}){
-  return <div className="sg-lesson">
-    <FramePath go={go}/>
-    <FaceLesson/>
-    <DepthLesson/>
-    <Presentation/>
-    <button className="textlink sg-more" onClick={()=>go(15)}><Columns2 size={17}/>Как две видеокарты делят один кадр<ArrowRight size={16}/></button>
-    <button className="textlink sg-more" onClick={()=>go(9)}><Layers size={17}/>Дальше — тени, освещение и вывод кадра в MGPU-Voxels<ArrowRight size={16}/></button>
-  </div>
+export function SingleGpuLesson({chapter,selected}:{chapter:SingleChapter,selected?:string}){
+  const id=chapter.id
+  return <>
+    <GpuCourse chapter={chapter} chapters={singleChapters} quizzes={quizzes} attemptsKey={attemptsKey}
+      practice={singlePractice(chapter,selected)}
+      previous={{path:'cpu-render',title:'Роль CPU в рендере'}}>
+      {id==='buffers'?<BufferLesson/>:id!=='test'&&<div className="sg-lesson sg-single">
+        {id==='scene'&&<IslandLab/>}
+        {id==='path'&&<FramePath/>}
+        {id==='camera'&&<CameraLab/>}
+        {id==='face'&&<FaceLesson/>}
+        {id==='vertex'&&<VertexLab/>}
+        {id==='texture'&&<FilterLab/>}
+        {id==='depth'&&<DepthLesson/>}
+        {id==='blend'&&<BlendLab/>}
+        {id==='samples'&&<SampleLab/>}
+        {id==='screen'&&<Presentation/>}
+        {id==='time'&&<TimingLab/>}
+        {id==='shading'&&<ShadingLesson/>}
+        {id==='effects'&&<EffectLesson dual={false} selected={selected}/>}
+        {id==='terms'&&<Terms/>}
+      </div>}
+    </GpuCourse>
+    {id==='test'&&<div className="sg-lesson">
+      <a className="textlink sg-more" href="#dual-gpu"><Columns2 size={17}/>Как две видеокарты делят один кадр<ArrowRight size={16}/></a>
+      <a className="textlink sg-more" href="#render"><Layers size={17}/>Тени, освещение и вывод кадра в MGPU-Voxels<ArrowRight size={16}/></a>
+    </div>}
+  </>
 }

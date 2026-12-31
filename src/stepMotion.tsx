@@ -10,7 +10,7 @@ type Clock={state:State,seek:(t:number)=>void,pause:()=>void,play:(restart?:bool
 const clocks=new WeakMap<HTMLElement,Clock>()
 
 export function SpeedSelect({label='Скорость анимации'}:{label?:string}){
-  const speed=useSyncExternalStore(subscribeMotionSpeed,getMotionSpeed)
+  const speed=useSyncExternalStore(subscribeMotionSpeed,getMotionSpeed,getMotionSpeed)
   return <select value={speed} aria-label={label} title="Скорость анимации во всей лаборатории"
     onChange={event=>setMotionSpeed(Number(event.currentTarget.value))}>
     {motionSpeeds.map(n=><option key={n} value={n}>{n.toLocaleString('ru-RU')}×</option>)}
@@ -19,7 +19,7 @@ export function SpeedSelect({label='Скорость анимации'}:{label?:
 
 // The outer player owns step changes. It may advance only after the nested
 // animation has reached its last frame, even after a manual seek or pause.
-export function useAutoStep(running:boolean,index:number,end:number,ms:number,next:()=>void,stop:()=>void){
+export function useAutoStep(running:boolean,index:number,end:number,ms:number,next:()=>void,stop:()=>void,part=0){
   const ref=useRef<HTMLDivElement>(null)
   const prev=useRef({index,running})
   useEffect(()=>{
@@ -44,7 +44,7 @@ export function useAutoStep(running:boolean,index:number,end:number,ms:number,ne
     }
     frame=requestAnimationFrame(loop)
     return ()=>cancelAnimationFrame(frame)
-  },[index,running,end,ms])
+  },[index,running,end,ms,part])
   return {ref,'data-step-view':'','data-step-ms':running?ms:undefined}
 }
 

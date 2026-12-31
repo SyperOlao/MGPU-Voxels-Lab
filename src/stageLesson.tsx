@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react'
+import {useRouteTab} from './useRouteTab'
 import {Boxes,Code2,Layers,Maximize2,Minimize2,RotateCcw} from 'lucide-react'
 import {Seed} from './scene'
 import {Choice,Slider} from './worldMap'
@@ -60,6 +61,7 @@ function StageCode({stage,options,target}:{stage:Stage,options:Options,target:Po
 }
 
 type Props={stage:Stage,seed:number,setSeed:(n:number)=>void}
+const stageTabs=['','/slice','/code']
 export function StageLesson({stage,seed,setSeed}:Props) {
   const points=examples[stage]
   const [index,choose]=useState(0),point=points[index]
@@ -67,7 +69,7 @@ export function StageLesson({stage,seed,setSeed}:Props) {
   const [config,configure]=useState(defaults)
   const [removals,edit]=useState<Removal[]>([])
   const [through,skip]=useState(false),[pass,show]=useState(2)
-  const [view,switchView]=useState(location.hash.endsWith('/code')?2:0)
+  const [view,switchView]=useRouteTab('#roadmap/world-'+stage,stageTabs)
   const three=view===0,stepping=view===2
   const [mode,setMode]=useState(0),[full,expand]=useState(false)
   const [oreOnly,filterOre]=useState(false)

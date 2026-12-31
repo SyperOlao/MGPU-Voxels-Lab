@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import {Boxes,RotateCcw,Plus,Minus,Undo2,Maximize2,Minimize2,ExternalLink} from 'lucide-react'
 import {Camera,Point,Face,affected,buildVolume,chunkLabel,chunkOf,generateCells,lookup,materials,pack,pick} from './volume'
 import {useVolumeCanvas} from './useVolumeCanvas'
+import {useRouteTab} from './useRouteTab'
 import {ChunkLesson} from './chunkLesson'
 import {GreedyRunner} from './greedyRunner'
 import {BinaryWalk,CullingWalk} from './meshWalk'
@@ -18,10 +19,11 @@ const initCam={a:.72,b:.55,z:1}
 const fmt=(n:number)=>n.toLocaleString('ru-RU')
 const examples=['Ступени','Заполненный чанк','Шахматный слой 16 × 5 × 16','Три материала','Рельеф по seed','Площадка','Мост']
 type Change={point:Point,before:number,after:number}
-export const meshModes=['culling','binary','assembly','steps']
-export function VolumeView({world=false,seed=17,startMode=3}:{world?:boolean,seed?:number,startMode?:number}){
+const meshModes=['/culling','/binary','/assembly','']
+export function VolumeView({world=false,seed=17,standalone=false}:{world?:boolean,seed?:number,standalone?:boolean}){
  const [codeTab,setCodeTab]=useState(0)
- const [pattern,setPattern]=useState(world?0:5),[cam,setCam]=useState<Camera>(initCam),[mode,setMode]=useState(world?0:startMode),[gap,separate]=useState(world?3:0)
+ const [mode,setMode]=useRouteTab(standalone?'#greedy':'',meshModes,world?0:3)
+ const [pattern,setPattern]=useState(world?0:5),[cam,setCam]=useState<Camera>(initCam),[gap,separate]=useState(world?3:0)
  const [traceFace,setTraceFace]=useState<Face|null>(null)
  const [assemblyIndex,focusAssembly]=useState<number|null>(null)
  const [history,save]=useState<Change[]>([]),[tool,setTool]=useState(0),[mat,paint]=useState(3),[view,setView]=useState<Face|null>(null),[error,warn]=useState('')
@@ -42,7 +44,6 @@ export function VolumeView({world=false,seed=17,startMode=3}:{world?:boolean,see
  const zoom=(d:number)=>setCam(c=>({...c,z:Math.max(.5,Math.min(3,c.z+d))}))
  const chooseMode=(k:number,face=view)=>{
   if(k===mode)return
-  if(!world&&location.hash.startsWith('#greedy'))window.history.replaceState(null,'',k===3?'#greedy':'#greedy/'+meshModes[k])
   if(k===3){
    setTraceFace(face)
    focusAssembly(mode===2&&face?face.q:null)

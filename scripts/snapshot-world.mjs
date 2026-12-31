@@ -36,17 +36,28 @@ for (const name of ['WorldSettings.h','WorldSettings.cpp','BlockRegistry.h','Vox
 const projectRanges = {
   'CMakeLists.txt':[[1,7],[64,79],[118,125]],
   'Source.cpp':[[7,23]],
+  'SampleApp.cpp':[[69,103],[118,129],[131,158],[180,183],[217,249],[252,282],[304,310],[337,359],[411,426],[432,435],[465,471]],
+  'src/App/BuildDemoScene.cpp':[[14,24]],
+  'src/Scene/Scene.cpp':[[72,93]],
+  'src/Rendering/FrameRing.cpp':[[13,17]],
+  'Common/d3dApp.cpp':[[220,238],[429,450]],
+  'Common/Window.cpp':[[174,180],[205,207],[265,280],[377,394]],
+  'src/Voxels/VoxelChunk.h':[[40,48]],
   'src/Voxels/VoxelWorld.cpp':[[137,153]],
-  'src/Modules/Voxels/VoxelModule.cpp':[[387,412]],
-  'src/Voxels/MeshScheduler.cpp':[[104,111]],
-  'src/Voxels/VoxelMesher.cpp':[[293,309]],
-  'src/Rendering/GpuMesher.cpp':[[135,146]],
-  'src/Assets/VoxelAssets.cpp':[[320,346]],
-  'src/Rendering/VoxelRenderer.cpp':[[122,135],[351,367]],
+  'src/Modules/Voxels/VoxelModule.cpp':[[44,47],[136,153],[214,230],[250,256],[268,277],[387,412],[429,441]],
+  'src/Voxels/MeshScheduler.cpp':[[91,111]],
+  'src/Voxels/VoxelMesher.cpp':[[49,65],[99,114],[293,309],[332,364]],
+  'src/Rendering/GpuMesher.cpp':[[12,24],[117,146],[185,190]],
+  'src/Rendering/GpuMesher.h':[[14,27]],
+  'Shaders/VoxelMeshing.hlsl':[[39,71],[74,111],[124,130],[143,161]],
+  'Shaders/VoxelQuad.hlsli':[[9,13],[24,44]],
+  'src/Assets/VoxelAssets.cpp':[[22,30],[241,301],[320,346]],
+  'src/Rendering/VoxelRenderer.cpp':[[50,78],[122,135],[192,211],[351,367]],
   'Shaders/Weather.hlsli':[[16,28],[35,40],[69,75],[87,99]]
 }
 for(const [path,ranges] of Object.entries(projectRanges)){
-  const lines=['',...git('show',sha+':MGPU-Voxels/'+path).split(/\r?\n/)]
+  const repoPath=path.startsWith('Common/')?path:'MGPU-Voxels/'+path
+  const lines=['',...git('show',sha+':'+repoPath).split(/\r?\n/)]
   sources[path]=lines.slice(0,ranges.at(-1)[1]+1).map((line,i)=>ranges.some(([a,b])=>i>=a&&i<=b)?line:'')
 }
 const save = (name, data) => writeFile('src/'+name+'.json', JSON.stringify(data)+'\n')

@@ -1,0 +1,86 @@
+.arch-map {padding:16px clamp(14px,2vw,26px)}
+.arch-map summary {font-weight:550;cursor:pointer;color:var(--blue)}
+.arch-lab p,.arch-lab small {color:var(--body);line-height:1.55}
+.arch-lab p {font-size:15px}
+.arch-lab .sg-check input {flex-shrink:0}
+.arch-pair,.arch-switches {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.arch-slice {margin:0;padding:14px 12px;border-radius:12px;border:1px solid var(--border);background:var(--inset);text-align:center}
+.arch-slice figcaption,.arch-state,.arch-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.arch-slice figcaption {color:var(--text);font-weight:600;gap:4px}
+.arch-slice figcaption b,.arch-slice span,.arch-state {font-size:14px;color:var(--body)}
+.arch-slice svg {width:100%;max-width:370px;display:block;margin:10px auto 6px}
+.arch-slice text {font:600 12px system-ui;fill:var(--body);text-anchor:middle}
+.arch-state {margin-top:-5px}
+.arch-state b {margin-left:4px}
+.arch-note {padding:16px 18px;border-radius:10px;background:var(--soft);color:var(--heading)}
+.arch-note p,.arch-note a {margin-top:7px}
+.arch-lab .nodeStrip {margin:0}
+.arch-actions button {white-space:normal}
+.arch-actions .primary {margin-left:auto}
+.arch-switches {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.arch-switches button {
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:6px;
+  padding:12px 8px;
+  border-radius:9px;
+  border:1px solid var(--border);
+  font-size:14px;
+  font-weight:550;
+  color:var(--body);
+}
+.arch-switches button[aria-pressed=true] {background:var(--soft);border-color:var(--accent-border);color:var(--link)}
+.arch-switches button:hover {border-color:var(--blue)}
+.arch-switches kbd {padding:3px 7px;background:var(--surface);border-radius:5px;border:1px solid var(--edge);box-shadow:0 2px var(--edge)}
+.arch-lab .keys {margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.arch-lab .keys>div {line-height:1.45}
+.arch-insight {
+  display:grid;
+  grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);
+  gap:20px 24px;
+  align-items:start;
+  padding-top:20px;
+  border-top:1px solid var(--border);
+  overflow-wrap:anywhere;
+}
+.tourBody>.arch-insight {margin-top:22px}
+.arch-insight h3 {display:flex;align-items:center;gap:8px;font-size:17px;color:var(--heading);line-height:1.4}
+.arch-insight h3 svg {color:var(--link);flex:none}
+.arch-insight code {
+  display:block;
+  margin-top:10px;
+  padding:9px 12px;
+  border-left:3px solid var(--accent-border);
+  background:var(--soft);
+  color:var(--link);
+  font:600 14px/1.5 Consolas,monospace;
+}
+.arch-insight p,.tour .arch-insight p {color:var(--body);font-size:15px;line-height:1.55;margin:9px 0 0}
+.arch-experiment {background:var(--inset);padding:16px 18px;border:1px solid var(--border);border-radius:11px}
+.arch-experiment details {margin-top:12px;padding-top:11px;border-top:1px solid var(--border)}
+.arch-experiment summary {cursor:pointer;font-size:14px;color:var(--link);font-weight:600}
+.arch-experiment summary:hover {text-decoration:underline}
+.arch-mode {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;color:var(--body);font-size:14px;margin-top:16px}
+.tourBody {container-type:inline-size}
+@container (max-width:750px){
+  .arch-insight {grid-template-columns:minmax(0,1fr);gap:15px}
+  .arch-experiment {padding:13px 14px}
+  .arch-switches {grid-template-columns:1fr 1fr}
+  .arch-lab .keys {grid-template-columns:1fr}
+}
+@container(max-width:520px){
+  .arch-pair {gap:6px}
+  .arch-slice {padding:9px 3px}
+  .arch-slice figcaption {flex-direction:column;font-size:14px}
+  .arch-slice figcaption b,.arch-slice span,.arch-state {font-size:12px}
+  .arch-slice text {font-size:16px}
+  .arch-slice svg {margin:5px auto}
+  .arch-lab .sg-check {font-size:14px}
+  .arch-actions button {padding:7px 10px;font-size:13px}
+}

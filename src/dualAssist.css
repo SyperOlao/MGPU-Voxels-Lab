@@ -1,0 +1,96 @@
+.ha-intro,.ha-player { display:flex; flex-direction:column; gap:14px; padding:0 var(--pad) 16px }
+.ha-stage {
+  display:grid; grid-template-columns:minmax(0,1.4fr) 30px minmax(0,1fr);
+  gap:clamp(10px,1.5cqw,20px); align-items:stretch;
+  background:var(--soft); border-block:1px solid var(--border); padding:20px var(--pad);
+}
+.ha-view,.ha-detail { text-align:center }
+.ha-stage p { font-size:14px; color:var(--body); margin-top:10px }
+.ha-picture { position:relative; border-radius:9px; overflow:hidden; box-shadow:0 0 0 2px var(--surface) }
+.ha-picture svg { display:block; width:100% }
+.ha-region {
+  position:absolute; inset:0 16.66667% 0 0; background:linear-gradient(90deg,transparent 98%,#fff5 98%) 0 0/10% 100%;
+  display:grid; align-items:end; padding:0 0 8px; color:white; font-weight:650; font-size:14px; text-shadow:0 1px 3px #142c50;
+  border-right:3px solid white; box-shadow:inset 0 -30px 0 #195ddad6;
+}
+.ha-region[data-ready=false] { background-color:#152d5373 }
+.ha-edge,.ha-tiles { display:grid; grid-auto-flow:column; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:1fr 1fr }
+.ha-stage [data-whole=true] { grid-template-rows:1fr }
+.ha-edge { position:absolute; inset:0 0 0 auto; width:16.66667% }
+.ha-edge span { display:grid; place-items:center; font-size:clamp(11px,1.6cqw,16px); font-weight:700; color:#fff; text-shadow:0 1px 4px #102d46; box-shadow:inset 0 0 0 1px white }
+.ha-edge [data-state=reserved] { background:#995912a6 }
+.ha-edge [data-state=queued] { background:#314565ad }
+.ha-edge [data-gpu="1"]:not([data-state=reserved]) { background:#165fd985 }
+.ha-edge [data-state=rendering] { outline:3px solid #ffd56b; outline-offset:-3px }
+.ha-zoom { place-self:center; color:var(--link) }
+.ha-tiles { gap:8px; min-height:clamp(142px,17cqw,230px) }
+.ha-tiles>div {
+  display:grid; align-content:center; gap:3px; padding:10px 4px; background:var(--surface);
+  border-radius:9px; border:1px solid var(--border); color:var(--body);
+}
+.ha-tiles strong { font-size:clamp(16px,2cqw,21px) }
+.ha-tiles span { font-size:14px }
+.ha-tiles [data-state=ready] { background:var(--success-bg); color:var(--success) }
+.ha-tiles [data-gpu="1"] { border-color:var(--first); color:var(--link) }
+.ha-tiles [data-state=reserved] { border:2px dashed var(--warning); color:var(--warning); background:var(--warning-bg) }
+.ha-tiles [data-state=rendering] { border:2px solid var(--second); font-weight:600 }
+.ha-tiles [data-state=rendering][data-gpu="1"] { border-color:var(--first) }
+.ha-player { --gutter:64px; padding-block:18px }
+.ha-transport { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+.ha-transport strong { margin-left:auto; color:var(--heading); font-size:15px }
+.ha-transport .primary { min-width:190px }
+.ha-chart { display:grid; grid-template-columns:var(--gutter) minmax(0,1fr); grid-template-rows:18px 30px 30px; gap:7px 0; align-items:center; margin-right:12px; font-size:14px }
+.ha-chart>strong { color:var(--body); grid-column:1 }
+.ha-chart>strong:first-of-type { grid-row:2 }
+.ha-chart>strong:last-of-type { grid-row:3 }
+.ha-axis,.ha-lane,.ha-overlay { position:relative; grid-column:2; height:100% }
+.ha-axis { grid-row:1; color:var(--secondary); font-size:13px }
+.ha-axis span { position:absolute; transform:translateX(-50%) }
+.ha-axis span:first-child { transform:none }
+.ha-axis span:last-child { transform:translateX(-100%) }
+.ha-chart .ha-lane:nth-of-type(2) { grid-row:2 }
+.ha-chart .ha-lane:nth-of-type(3) { grid-row:3 }
+.ha-lane { border-radius:5px; background:var(--track); overflow:hidden }
+.ha-lane span { position:absolute; inset-block:0; display:grid; place-items:center; color:white; box-shadow:inset -1px 0 0 var(--surface); font-weight:600 }
+.ha-chart .ha-lane b { position:relative; z-index:1; color:white; font-weight:inherit; text-shadow:0 1px 3px #102d46 }
+.ha-draw1 { background:var(--first) }
+.ha-draw2 { background:var(--second) }
+.ha-dispatch { background:#dd9223 }
+.ha-copy { background:#9657e6 }
+.ha-wait { background:repeating-linear-gradient(135deg,#8495aa 0 2px,#e0e7f2 2px 6px) }
+.ha-overlay { grid-row:2/4; pointer-events:none }
+.ha-overlay div,.ha-overlay i { position:absolute; inset-block:0; right:0; background:#142843; opacity:.38 }
+.ha-overlay i { width:2px; margin-left:-1px; inset-block:-4px; opacity:1; background:var(--heading); box-shadow:0 0 0 1px var(--surface) }
+.ha-scrub { margin:-5px 12px -4px var(--gutter) }
+.ha-scrub input { margin:0 -8px; padding:0; display:block; accent-color:var(--first); cursor:ew-resize }
+.ha-player>p { font-size:14px; color:var(--secondary) }
+.ha-calc { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+.ha-calc>div { display:grid; gap:8px; align-content:space-between; border-radius:10px; padding:14px; background:var(--soft); color:var(--body); font-size:14px }
+.ha-calc strong { font-size:18px; color:var(--heading) }
+@container (max-width:820px) {
+  .ha-stage { grid-template-columns:minmax(0,1fr); gap:12px }
+  .ha-view,.ha-detail { width:min(100%,520px); margin:auto }
+  .ha-zoom { display:none }
+  .ha-tiles { min-height:0 }
+  .ha-detail p { margin-top:6px }
+  .ha-transport strong { flex-basis:100% }
+  .ha-calc { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@container (max-width:650px) {
+  .ha-intro .sg-choices { align-self:stretch }
+  .ha-intro .sg-choices button { flex:1; white-space:normal; padding-inline:4px }
+  .ha-transport { display:grid; grid-template-columns:1fr 1fr }
+  .ha-transport .primary,.ha-transport .secondary { min-width:0; padding:0 5px; font-size:13px }
+  .ha-transport strong { grid-column:1/-1; margin:4px auto 0 }
+  .ha-player { --gutter:51px }
+  .ha-chart { font-size:12px }
+  .ha-tiles span,.ha-stage p,.ha-region { font-size:13px }
+}
+@container (max-width:410px) {
+  .ha-intro .sg-choices { align-items:stretch; flex-direction:column }
+  .ha-intro .sg-choices button { font-size:14px }
+  .ha-transport .primary { grid-column:1/-1 }
+  .ha-transport .secondary:last-of-type { grid-column:1/-1 }
+  .ha-tiles span,.ha-chart,.ha-edge span { font-size:11px }
+  .ha-calc>div { font-size:13px; padding:10px }
+}

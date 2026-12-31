@@ -1,100 +1,99 @@
 
 @media(max-height:960px){nav button,.bottom a{min-height:38px;margin:1px 0}nav h4{margin:17px 12px 8px}nav{padding-top:0;padding-bottom:10px}.brand{min-height:64px}}
-.shortcuts,.samplePair,.keys,.volPresets,.tourSplit,.volMain,.mapFlow{display:grid}
+.shortcuts,.keys,.volPresets,.tourSplit,.volMain,.mapFlow{display:grid}
 .shortcuts{grid-template-columns:repeat(4,1fr)}
-.shortcuts button{justify-content:flex-start;padding:18px 16px;gap:12px;min-width:0}
-.shortcuts button+button{border-left:1px solid var(--border)}
-.shortcuts button:hover,.mapFlow button:hover,.volPresets button:hover,.nodeStrip button:hover,.volActions button:hover{background:#f3f7ff;color:var(--blue)}
-.shortcuts button>svg:first-child{color:var(--blue);flex-shrink:0}
-.shortcuts button>svg:last-child{margin-left:auto;color:#8da2bf}
+.shortcuts a{justify-content:flex-start;padding:18px 16px;gap:12px;min-width:0}
+.shortcuts a+a{border-left:1px solid var(--border)}
+.shortcuts a:hover,.mapFlow button:hover,.volPresets button:hover,.nodeStrip button:hover,.volActions button:hover{background:var(--hover);color:var(--blue)}
+.shortcuts a>svg:first-child{color:var(--blue);flex-shrink:0}
+.shortcuts a>svg:last-child{margin-left:auto;color:var(--muted)}
 .shortcuts span{display:grid;gap:4px;font-size:15px}
-.shortcuts small{color:#60738c;font-size:13px}
+.shortcuts small{color:var(--muted);font-size:13px}
 .updateInfo .tabs{margin-top:14px}
-.flow.path{grid-template-columns:repeat(4,1fr);gap:10px}
+.flow.path{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:1110px){.flow.path{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:810px){.flow.path{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:400px){.flow.path button{font-size:12px;padding:8px 3px}}
 .flow.path button:after{display:none}
 .volTop,.volTitle,.volFoot,.volStats,.volActions,.volChoice,.volPresets button,.bits div,.nodeStrip,.continuation,.keys>div,.only,.jobs{display:flex;align-items:center}
 .volTop,.volFoot,.bits div{justify-content:space-between}
 .volTop{padding:14px 20px;gap:12px;border-bottom:1px solid var(--border)}
-.volTitle{gap:9px}.volTitle svg{color:var(--blue)}.volChoice{padding:4px;border-radius:10px;background:#eef3fa;gap:3px}
-.volChoice button,.nodeStrip button{font-size:14px;font-weight:550;padding:8px 16px;border-radius:7px;color:#51657f;justify-content:center;flex:1;white-space:nowrap}
-.volChoice button:hover{background:white}
+.volTitle{gap:9px}.volTitle svg{color:var(--blue)}.volChoice{padding:4px;border-radius:10px;background:var(--inset);gap:3px}
+.volChoice button,.nodeStrip button{font-size:14px;font-weight:550;padding:8px 16px;border-radius:7px;color:var(--secondary);justify-content:center;flex:1;white-space:nowrap}
+.volChoice button:hover{background:var(--surface)}
 .volChoice button[aria-pressed=true],.nodeStrip button[aria-pressed=true]{color:white;background:#2365e9;box-shadow:0 2px 6px #2365e929}
 .volMain{grid-template-columns:minmax(0,1fr) 320px}
 .volLeft,.volPanel,.volZoom,.tour,.mapFlow>div,.roadMore{display:flex;flex-direction:column;min-width:0}
-.labCanvas{isolation:isolate;position:relative;min-height:clamp(420px,34vw,580px);flex:1;background-color:#edf5ff;background-image:linear-gradient(28deg,transparent 49%,#a7c3e340 50%,transparent 51%),linear-gradient(-28deg,transparent 49%,#a7c3e340 50%,transparent 51%),radial-gradient(ellipse at center,#fbfdff 10%,#e6f1ff 97%);background-size:70px 37.22px,70px 37.22px,100% 100%;background-position:center}
+.labCanvas{isolation:isolate;position:relative;min-height:clamp(420px,34vw,580px);flex:1;background-color:var(--soft);background-image:linear-gradient(28deg,transparent 49%,var(--grid) 50%,transparent 51%),linear-gradient(-28deg,transparent 49%,var(--grid) 50%,transparent 51%),radial-gradient(ellipse at center,var(--scene-center) 10%,var(--scene-edge) 97%);background-size:70px 37.22px,70px 37.22px,100% 100%;background-position:center}
 .labCanvas canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .labCanvas canvas:active{cursor:grabbing}
-.volZoom,.volFloat,.volBottom{position:absolute;color:#3e5878;background:#fffffff5;border-radius:9px;box-shadow:0 2px 6px #173a6e10;border:1px solid #d5e0f0}
+.volZoom,.volFloat,.volBottom{position:absolute;color:var(--body);background:var(--surface);border-radius:9px;box-shadow:0 2px 6px #173a6e10;border:1px solid var(--border)}
 .volZoom{bottom:18px;right:15px;overflow:hidden}
-.volZoom button{width:36px;height:36px}.volZoom svg{width:18px}.volZoom button+button{border-top:1px solid #dce5ef}.volZoom button:hover{background:var(--soft)}
+.volZoom button{width:36px;height:36px}.volZoom svg{width:18px}.volZoom button+button{border-top:1px solid var(--border)}.volZoom button:hover{background:var(--soft)}
 .volFloat,.volBottom{pointer-events:none;padding:7px 10px;font-size:13px}
 .volFloat{left:16px;top:15px;font:600 13px Consolas,monospace}
 .volBottom{bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 130px);text-align:center;line-height:1.35}
 .volStats{border-top:1px solid var(--border);padding:15px 0;align-items:stretch}
 .volStats div{flex:1;padding:0 8px;text-align:center;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
 .volStats div+div{border-left:1px solid var(--border)}
-.volStats small{font-size:13px;color:#596e87}.volStats b{font-size:21px;font-variant-numeric:tabular-nums}
+.volStats small{font-size:13px;color:var(--secondary)}.volStats b{font-size:21px;font-variant-numeric:tabular-nums}
 .volPanel{padding:20px;gap:14px;border-left:1px solid var(--border);font-size:14px}
-.volPanel h3,.volPanel label{font-size:14px;font-weight:600;color:#2e4666}
+.volPanel h3,.volPanel label{font-size:14px;font-weight:600;color:var(--heading)}
 .volPanel label b{float:right;color:var(--blue)}.volPanel select{display:block;width:100%;margin-top:9px;font-weight:400;padding:10px}
 .volPanel input[type=range]{width:100%;accent-color:var(--blue);margin:10px 0 0;padding:0}
 .volPanel>h3{margin-bottom:-5px}
 .volPanel .volChoice{flex-wrap:wrap}
 .volPanel .volChoice button{font-size:13px;padding:8px 3px;letter-spacing:-.02em}
 .volActions,.volPresets{gap:7px}.volPresets{grid-template-columns:1fr 1fr}
-.volActions button,.volPresets button{border:1px solid var(--border);border-radius:8px;flex:1;padding:8px 4px;gap:6px;color:#3b536e;font-size:13px;font-weight:550}
+.volActions button,.volPresets button{border:1px solid var(--border);border-radius:8px;flex:1;padding:8px 4px;gap:6px;color:var(--body);font-size:13px;font-weight:550}
 .only,.gridOpt{gap:9px;cursor:pointer;font-size:14px}
 .only input,.gridOpt input{width:16px;height:16px;flex-shrink:0;margin:0;accent-color:var(--blue)}
-.readBlock,.outBox{border-radius:10px;background:#f1f6fc;padding:14px;line-height:1.48}
-.readBlock p,.readBlock code{margin:8px 0 0;font-size:13px;line-height:1.55}.readBlock code{display:block;color:#164b91}
+.readBlock,.outBox{border-radius:10px;background:var(--inset);padding:14px;line-height:1.48}
+.readBlock p,.readBlock code{margin:8px 0 0;font-size:13px;line-height:1.55}.readBlock code{display:block;color:var(--link)}
 .readBlock .bits{margin-top:8px;font-size:12px}.bits code{margin:0;font:13px/1.6 monospace}
-.volFoot{gap:10px;padding:14px 20px;border-top:1px solid var(--border);font-size:13px;line-height:1.45;color:#62738c;flex-wrap:wrap}
+.volFoot{gap:10px;padding:14px 20px;border-top:1px solid var(--border);font-size:13px;line-height:1.45;color:var(--muted);flex-wrap:wrap}
 .volume.volFull{position:fixed;inset:0;z-index:90;overflow:auto;border-radius:0;display:flex;flex-direction:column}.volFull .volMain{flex:1}
 .roadModes{padding:12px 20px;border-bottom:1px solid var(--border)}
 .roadMore>.card,.roadMore .tour>.card,.lesson .volume:not(.volFull){border-radius:0;border:0;box-shadow:none}
 .roadMore .tour{gap:0}.roadMore .tour>.card{border-top:1px solid var(--border)}
 .tour{gap:18px}
 .mapFlow{grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;margin:20px 0;position:relative}
-.mapFlow:before{content:'';position:absolute;left:6%;right:5%;top:50%;height:2px;background:#acc7ed}
+.mapFlow:before{content:'';position:absolute;left:6%;right:5%;top:50%;height:2px;background:var(--edge)}
 .mapFlow>div{justify-content:center;gap:8px;position:relative}
 .mapFlow>div+div:before{content:'';width:7px;height:7px;position:absolute;top:calc(50% - 3.5px);left:-14px;transform:rotate(45deg);border:solid #729cdf;border-width:2px 2px 0 0}
-.mapFlow button{padding:13px 4px;background:#f4f8ff;border:1px solid #d6e5f9;border-radius:11px;flex-direction:column;font-size:15px;font-weight:600;color:#243e63;gap:4px}
-.mapFlow small{font:12px/1.3 Consolas,monospace;color:#617b9d;overflow-wrap:anywhere;max-width:100%}
+.mapFlow button{padding:13px 4px;background:var(--hover);border:1px solid var(--border);border-radius:11px;flex-direction:column;font-size:15px;font-weight:600;color:var(--heading);gap:4px}
+.mapFlow small{font:12px/1.3 Consolas,monospace;color:var(--muted);overflow-wrap:anywhere;max-width:100%}
 .mapFlow button[aria-pressed=true]{background:#2463e5;border-color:#2463e5;color:white;box-shadow:0 4px 10px #235cd522}
 .mapFlow button[aria-pressed=true] small{color:#e1eeff}
-.tourSplit{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;align-items:start}
+.tourSplit{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;align-items:stretch}
 .tourSplit h3{margin:4px 0 10px;font-size:18px}.tourSplit .textlink{white-space:normal;text-align:left}
 .nodeStrip,.continuation,.jobs{gap:7px;flex-wrap:wrap}
 .nodeStrip{margin:0 0 20px}.nodeStrip button{border:1px solid var(--border);flex:0 1 auto;padding:7px 12px;font-size:13px}
-.continuation{padding-top:16px;border-top:1px solid var(--border);margin-top:18px;color:#526078;font-size:14px;gap:12px}
+.continuation{padding-top:16px;border-top:1px solid var(--border);margin-top:18px;color:var(--secondary);font-size:14px;gap:12px}
 .tour p,.profiler p,.compute p,.stream p{font-size:15px;line-height:1.55;margin:10px 0}
 .tour p:last-child,.stream p:last-child{margin-bottom:0}
-.outBox{color:#1555b1;font-size:15px;margin:16px 0;overflow-wrap:anywhere;font-weight:550}
+.outBox{color:var(--link);font-size:15px;margin:16px 0;overflow-wrap:anywhere;font-weight:550}
 .watch:empty{display:none}.keys{grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
-.keys>div{gap:10px;font-size:14px;color:#526078}
-.keys kbd{background:#edf3fa;border:1px solid #d8e3f2;border-bottom-width:2px;border-radius:6px;white-space:nowrap;padding:5px 8px;font:13px Consolas,monospace;color:#193555}
-.stream .tourSplit{grid-template-columns:1.2fr 1fr;align-items:center}
+.keys>div{gap:10px;font-size:14px;color:var(--secondary)}
+.keys kbd{background:var(--inset);border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;white-space:nowrap;padding:5px 8px;font:13px Consolas,monospace;color:var(--heading)}
+.stream .tourSplit{grid-template-columns:1.2fr 1fr}
 .streamView,.streamControls{min-width:0}
-.streamView>svg,.profiler>svg{display:block;width:100%;max-width:100%;margin:12px 0}
+.streamView>svg{display:block;width:100%;max-width:100%;margin:12px 0}
 .streamView>svg g:hover{filter:brightness(.91)}
-.streamControls .axis,.compute .axis,.profiler .axis{margin:17px 0;gap:14px}
+.streamControls .axis,.compute .axis{margin:17px 0;gap:14px}
 .axis b{min-width:26px;text-align:center}
 .streamControls .volStats{border-bottom:1px solid var(--border)}
-.profiler>svg{cursor:crosshair;max-height:390px}
 .profiler select{width:auto;font-size:14px}
 .profiler .split,.compute .split,.tour .split,.updateInfo .split,.stream .split{flex-wrap:wrap}
-.samplePair{grid-template-columns:1fr 1fr;gap:14px}
-.samplePair>div{padding:17px 19px;border-radius:11px;background:#f0f6ff}.samplePair>div+div{background:#ecf9f6}
-.samplePair strong{font-size:22px}.samplePair p{font-size:14px}
 .profiler details{border-top:1px solid var(--border);margin-top:20px;padding-top:16px}.profiler summary{color:var(--blue);cursor:pointer}
 .cmd{font:14px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
-.jobs i{width:17px;height:17px;border-radius:4px;background:#d6e4f6}.jobs i.scheduled{background:#2263eb}
+.jobs i{width:17px;height:17px;border-radius:4px;background:var(--track)}.jobs i.scheduled{background:var(--primary)}
 .compute .flow{grid-template-columns:repeat(5,1fr)}
-.compute .flow>div{background:#edf4ff;padding:14px 6px;text-align:center;border-radius:8px;color:#2054a3;font-size:14px;overflow-wrap:anywhere}
-@media(max-width:1300px){.shortcuts button{padding:15px 12px;gap:9px}.shortcuts button>svg:last-child{display:none}.shortcuts small{font-size:12px}.mapFlow button{font-size:14px}.mapFlow small{font-size:11px}.mapFlow{gap:17px}.mapFlow>div+div:before{left:-12px}.volMain{grid-template-columns:minmax(0,1fr) 298px}.volPanel{padding:14px}.keys{grid-template-columns:1fr 1fr}}
-@media(max-width:1110px){.tourSplit,.stream .tourSplit{grid-template-columns:1fr;gap:14px}.streamView{max-width:500px;margin:auto}.flow.path{grid-template-columns:repeat(3,1fr)}.shortcuts{grid-template-columns:1fr 1fr}.shortcuts button:nth-child(odd){border-left:0}.shortcuts button:nth-child(n+3){border-top:1px solid var(--border)}}
-@media(max-width:810px){.volMain{grid-template-columns:minmax(0,1fr)}.labCanvas{min-height:clamp(300px,78vw,440px)}.volPanel{border:0;border-top:1px solid var(--border);padding:18px}.volFull .labCanvas{min-height:53dvh}.mapFlow{grid-template-columns:1fr 1fr;gap:7px}.mapFlow>div{display:contents}.mapFlow>div+div:before,.mapFlow:before{display:none}.mapFlow button{padding:9px 5px}.compute .flow{grid-template-columns:1fr 1fr}.volChoice button{padding:8px 10px}.volTop{padding:12px 14px}.flow.path{grid-template-columns:1fr 1fr}.stageList{display:flex;overflow:auto;padding:2px 2px 6px}.stageList button{min-width:125px;justify-content:flex-start}.volPanel .volChoice button{padding:9px 4px;font-size:14px}.samplePair,.keys{grid-template-columns:1fr}}
-@media(max-width:610px){.volTop{flex-wrap:wrap;gap:8px}.volTop>.volChoice{order:3;flex:1 0 100%}.volTop>.volChoice button{font-size:13px;padding:8px 3px}.volTop h2{font-size:17px}.volZoom{right:7px;bottom:9px}.volZoom button{width:31px;height:33px}.volFloat{left:9px;top:8px;font-size:11px}.volBottom{font-size:11px;padding:5px 6px;bottom:7px;max-width:calc(100% - 83px)}.volStats{padding:12px 0}.volStats small{font-size:11px;line-height:1.2}.volStats div{padding:0 3px}.volStats b{font-size:17px}.volPanel{padding:14px;gap:12px}.volPanel .volChoice button{font-size:12px;padding:9px 2px}.volFoot{padding:12px 14px}.volumeTabs button,.roadModes button{padding:8px;font-size:13px}.roadModes{padding:10px}.shortcuts button{padding:13px 8px}.shortcuts button>svg{width:17px}.shortcuts span{font-size:13px}.shortcuts small{font-size:11px}.nodeStrip{gap:5px}.nodeStrip button{padding:6px 8px;font-size:12px}.profiler .axis{gap:6px;font-size:12px}.profiler .axis .secondary{padding:0 8px}.sourceBar{gap:7px;padding:11px;font-size:12px}.sourceBar a{overflow-wrap:anywhere}.continuation{gap:7px}.volFull .volMain{flex:none}.tourBody .split h2{font-size:16px}}
+.compute .flow>div{background:var(--soft);padding:14px 6px;text-align:center;border-radius:8px;color:var(--link);font-size:14px;overflow-wrap:anywhere}
+@media(max-width:1300px){.shortcuts a{padding:15px 12px;gap:9px}.shortcuts a>svg:last-child{display:none}.shortcuts small{font-size:12px}.mapFlow button{font-size:14px}.mapFlow small{font-size:11px}.mapFlow{gap:17px}.mapFlow>div+div:before{left:-12px}.volMain{grid-template-columns:minmax(0,1fr) 298px}.volPanel{padding:14px}.keys{grid-template-columns:1fr 1fr}}
+@media(max-width:1110px){.tourSplit,.stream .tourSplit{grid-template-columns:1fr;gap:14px}.streamView{max-width:500px;margin:auto}.shortcuts{grid-template-columns:1fr 1fr}.shortcuts a:nth-child(odd){border-left:0}.shortcuts a:nth-child(n+3){border-top:1px solid var(--border)}}
+@media(max-width:810px){.volMain{grid-template-columns:minmax(0,1fr)}.labCanvas{min-height:clamp(300px,78vw,440px)}.volPanel{border:0;border-top:1px solid var(--border);padding:18px}.volFull .labCanvas{min-height:53dvh}.mapFlow{grid-template-columns:1fr 1fr;gap:7px}.mapFlow>div{display:contents}.mapFlow>div+div:before,.mapFlow:before{display:none}.mapFlow button{padding:9px 5px}.compute .flow{grid-template-columns:1fr 1fr}.volChoice button{padding:8px 10px}.volTop{padding:12px 14px}.volPanel .volChoice button{padding:9px 4px;font-size:14px}.keys{grid-template-columns:1fr}}
+@media(max-width:610px){.volTop{flex-wrap:wrap;gap:8px}.volTop>.volChoice{order:3;flex:1 0 100%}.volTop>.volChoice button{font-size:13px;padding:8px 3px}.volTop h2{font-size:17px}.volZoom{right:7px;bottom:9px}.volZoom button{width:31px;height:33px}.volFloat{left:9px;top:8px;font-size:11px}.volBottom{font-size:11px;padding:5px 6px;bottom:7px;max-width:calc(100% - 83px)}.volStats{padding:12px 0}.volStats small{font-size:11px;line-height:1.2}.volStats div{padding:0 3px}.volStats b{font-size:17px}.volPanel{padding:14px;gap:12px}.volPanel .volChoice button{font-size:12px;padding:9px 2px}.volFoot{padding:12px 14px}.volumeTabs button,.roadModes button{padding:8px;font-size:13px}.roadModes{padding:10px}.shortcuts a{padding:13px 8px}.shortcuts a>svg{width:17px}.shortcuts span{font-size:13px}.shortcuts small{font-size:11px}.nodeStrip{gap:5px}.nodeStrip button{padding:6px 8px;font-size:12px}.sourceBar{gap:7px;padding:11px;font-size:12px}.sourceBar a{overflow-wrap:anywhere}.continuation{gap:7px}.volFull .volMain{flex:none}.tourBody .split h2{font-size:16px}}
 
 .liveSource{border-top:1px solid var(--border)}.liveSource>.split{flex-wrap:wrap}.liveSource p{font-size:15px}.liveSource .tabs button{padding:7px 10px}.volFull .volMain{flex:none}.volFull .labCanvas{min-height:calc(100dvh - 219px)}
 @media(max-width:810px){.volFull .labCanvas{min-height:55dvh}}

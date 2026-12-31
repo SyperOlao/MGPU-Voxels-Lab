@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {ArrowLeft,ArrowRight,Check,ChevronsLeftRight,Columns2,Copy,Layers,LockKeyhole,Timer,UnlockKeyhole} from 'lucide-react'
+import {ArrowLeft,ArrowRight,Check,ChevronsLeftRight,Columns2,Layers,LockKeyhole,Timer,UnlockKeyhole} from 'lucide-react'
 import {FramePlayer} from './framePlayer'
 import {GraphicsCard,Landscape,Monitor} from './singleGpuArt'
 import {composition,fastestShare,phases,shares,splitFrame,splitTiming,type Split} from './dualGpuModel'
@@ -156,9 +156,9 @@ function Assembly({split}:{split:Split}){
   </FramePlayer>
 }
 
-function Balance({split,change}:Controls){
+type ShareControls={share:number,change:(share:number)=>void}
+export function Balance({share,change}:ShareControls){
   const [slow,setSlow]=useState(false)
-  const {share}=split
   const best=fastestShare(slow)
   const {draw1,draw2,send,join,ready,total,wait}=splitTiming(share,slow)
   const size=(n:number)=>({width:percent(100*n/Math.max(140,total))})
@@ -207,33 +207,16 @@ function Balance({split,change}:Controls){
       <p>На каждой карте подготовка занимает 2 мс. На все пиксели нужно 12 мс, у замедленной GPU 2 — 24 мс. Для половины пикселей берём половину этого времени. Передача всей картинки заняла бы 2 мс, половины — 1 мс. На вставку участка отводим 0,5 мс.</p>
       <p>Карты начинают вместе. Для сборки нужны две вещи — законченная передача с GPU 1 и готовая правая часть на GPU 2. Берём большее из этих двух времён и прибавляем время сборки. Ожидание обновления монитора сюда не входит.</p>
     </details>
+    <a className="textlink sg-more" href="#dual-gpu/balance">Как подобрать доли по замерам предыдущих кадров<ArrowRight size={16}/></a>
   </section>
 }
 
-function OtherWays(){
-  return <section className="card sg-part">
-    <h2><Copy/>А можно рисовать по очереди?</h2>
-    <p>Да. При <b>Alternate Frame Rendering (AFR)</b> первая карта рисует целиком нечётные кадры, вторая — чётные. На экране они должны сменять друг друга по порядку.</p>
-    <div className="dg-film">
-      {[1,2,3,4].map(n=><div className={n%2?'dg-one':'dg-two'} key={n}>
-        <strong>GPU {n%2?1:2}</strong><Landscape frame={n}/><span>Кадр {n}</span>
-      </div>)}
-    </div>
-    <p>Если окно обслуживает GPU 2, от GPU 1 нужно передавать целые кадры. Если кадр 2 готов раньше кадра 1, ему придётся ждать. А в нашем примере SFR обе карты работали над <b>одним и тем же кадром</b>.</p>
-  </section>
-}
-
-export function DualGpuLesson({go}:{go:(page:number)=>void}){
-  const [share,change]=useState(50)
+export function SplitLesson({share,change}:ShareControls){
   const split=splitFrame(share)
   return <div className="sg-lesson dg-lesson">
     <Division split={split} change={change}/>
     <Memory split={split}/>
-    <button className="textlink sg-more" onClick={()=>go(18)}>Проследить обмен буферами на примере одного пикселя<ArrowRight size={17}/></button>
     <Assembly split={split}/>
-    <Balance split={split} change={change}/>
-    <OtherWays/>
-    <button className="textlink sg-more" onClick={()=>go(16)}>Как разделить чанки MGPU-Voxels между двумя картами<ArrowRight size={17}/></button>
-    <button className="textlink sg-more" onClick={()=>go(17)}><ArrowLeft size={17}/>Как устроены буферы на одной видеокарте</button>
+    <a className="textlink sg-more" href="#dual-gpu/speed">Проверить время кадра с долей GPU 1 в {share}%<ArrowRight size={17}/></a>
   </div>
 }

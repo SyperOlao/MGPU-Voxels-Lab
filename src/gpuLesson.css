@@ -1,5 +1,55 @@
 .lessonSteps { min-width:0 }
 .labDetail { margin-top:22px; border-top:1px solid var(--border); padding-top:20px }
+.passIntro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+.passIntro > div:first-child { flex: 1 1 470px; min-width: 0 }
+.passIntro h3 { font-size: 18px; letter-spacing: -.02em }
+.passIntro p { font-size: 15px; line-height: 1.55; color: var(--body) }
+.passIntro p:first-of-type { margin: 6px 0 }
+.passComparison { display: flex; gap: 12px; width: min(100%, 300px); margin-inline: auto }
+.passComparison figure { margin: 0; flex: 1; min-width: 0; text-align: center }
+.passImage, .passWaiting { width: 100%; aspect-ratio: 16/13; border-radius: 8px }
+.passImage { display: block; background: #dcecff }
+.passWaiting { display: grid; place-items: center; background: var(--inset); border: 1px dashed var(--edge); color: var(--muted) }
+.passTransfer { align-self: center; margin-bottom: 42px; color: var(--link) }
+.passComparison figcaption { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--heading) }
+.passComparison small { margin-top: 2px }
+.passComparison [data-writing=true] .passImage { outline: 2px solid var(--blue); outline-offset: 2px }
+.passComparison [data-writing=true] small { color: var(--link); font-weight: 600 }
+.passPixel {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--inset);
+  border-radius: 10px;
+  font-size: 15px;
+}
+.passPixel > div { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap }
+.passPixel label { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; min-height: 32px }
+.passPixel input { width: 17px; height: 17px; margin: 0; accent-color: var(--primary) }
+.passPixel [role=status] { flex-wrap: nowrap; gap: 12px; line-height: 1.5; margin-top: 8px; color: var(--body) }
+.passPixel [role=status] b { color: var(--link) }
+.passPixel [role=status] span { flex: 0 0 40px; height: 40px; background: #83d8a2; border-radius: 6px }
+.framePipeline { container: framePipeline / inline-size }
+.framePipeline summary { cursor: pointer; font-size: 15px; color: var(--link); font-weight: 600; width: fit-content }
+.framePipeline ol {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px 30px;
+  margin: 16px 0 0;
+  padding: 0 0 0 20px;
+  line-height: 1.5;
+}
+@container framePipeline (min-width: 1120px) { .framePipeline ol { grid-template-columns: repeat(4,minmax(0,1fr)) } }
+@container framePipeline (max-width: 580px) { .framePipeline ol { grid-template-columns: 1fr } }
+.framePipeline li::marker { font-weight: 600; color: var(--link) }
+.framePipeline li p { font-size: 15px; color: var(--body) }
 .gpuAction label { min-width:0 }
 .gpuAction select { max-width:100%; padding:6px; font-size:14px }
 .gpuSource .sourceBar a { min-width:0; overflow-wrap:anywhere; white-space:normal }
@@ -12,16 +62,16 @@
   display: grid;
   grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
   gap: 24px;
-  align-items: start;
-  color: #172d4a;
+  align-items: stretch;
+  color: var(--text);
 }
 .gpuExplain, .gpuSource { min-width: 0 }
 .gpuExplain { container-type: inline-size }
 .gpuExplain h3 { font-size: 19px; line-height: 1.35; letter-spacing: -.02em }
-.gpuExplain p { font-size: 16px; line-height: 1.55; margin: 8px 0 16px; color: #405777 }
+.gpuExplain p { font-size: 16px; line-height: 1.55; margin: 8px 0 16px; color: var(--body) }
 .gpuDemo {
-  background: linear-gradient(150deg,#f7faff,#edf5ff);
-  border: 1px solid #d5e4fa;
+  background: linear-gradient(150deg,var(--scene-center),var(--scene-edge));
+  border: 1px solid var(--border);
   border-radius: 13px;
   overflow: hidden;
 }
@@ -32,21 +82,21 @@
   align-items: center;
   justify-items: center;
 }
-.gpuFigures > svg { grid-area: 1/2; color: #547cb8; margin-top: 21px }
+.gpuFigures > svg { grid-area: 1/2; color: var(--link); margin-top: 21px }
 .gpuFigures figure { width: 100%; max-width: 238px; margin: 0; text-align: center }
 .gpuFigures figure:nth-child(2) { grid-area: 1/3 }
-.gpuFigures figcaption { color: #263f64; font-size: 14px; font-weight: 600 }
+.gpuFigures figcaption { color: var(--heading); font-size: 14px; font-weight: 600 }
 .gpuFigures figure svg { display: block; width: 100%; margin-top: 8px; overflow: visible }
-.gpuFigures text { font-size: 16px; fill: #405c80; text-anchor: middle; font-weight: 500 }
-.gpuFigures .gpuOrange { fill: #a74d06 }
-.gpuFigures .gpuBlue { fill: #134a9c; font-weight: 650 }
-.gpuFigures .gpuBit { font: 600 24px Consolas, monospace; fill: #183966 }
+.gpuFigures text { font-size: 16px; fill: var(--body); text-anchor: middle; font-weight: 500 }
+.gpuFigures .gpuOrange { fill: var(--warning) }
+.gpuFigures .gpuBlue { fill: var(--link); font-weight: 650 }
+.gpuFigures .gpuBit { font: 600 24px Consolas, monospace; fill: var(--heading) }
 .gpuStone {
   --stone-top: #dcecff; --stone-side: #a9cfff; --stone-front: #bbdbff;
   stroke: #3276d2; stroke-linejoin: round;
 }
 .gpuNeighbor { --stone-top: #ffead0; --stone-side: #ffcea1; --stone-front: #ffb773; stroke: #b86015 }
-.gpuQuad { fill: #b8d8ff; stroke: #2764bc; stroke-width: 1.4 }
+.gpuQuad { fill: var(--diagram-highlight); stroke: var(--blue); stroke-width: 1.4 }
 .gpuEmpty { fill: none; stroke: #889fbb; stroke-width: 1.3; stroke-dasharray: 4 4 }
 .gpuAction {
   display: flex;
@@ -54,40 +104,49 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  border-top: 1px solid #d8e6f8;
+  border-top: 1px solid var(--border);
   padding: 12px 16px;
-  color: #3e5673;
+  color: var(--body);
   font-size: 14px;
 }
-.gpuAction .secondary { min-height: 36px; border-color: #b8d2fa; color: #1754bf; padding: 0 13px }
+.gpuAction .secondary { min-height: 36px; border-color: var(--accent-border); color: var(--link); padding: 0 13px }
 .gpuAction .secondary:hover { border-color: #618fe0 }
-.gpuResult { margin-top: 13px; font-size: 15px; line-height: 1.55; font-weight: 500; color: #194f9a }
+.gpuResult { margin-top: 13px; font-size: 15px; line-height: 1.55; font-weight: 500; color: var(--link) }
 .gpuExplain .textlink { margin-top: 10px; white-space: normal }
 .gpuAction .axis { flex: 1 1 230px; flex-wrap: wrap; font-size: 13px }
 .gpuAction .axis input { flex: 1; min-width: 70px; width: auto }
 .lessonChoices { display: flex; flex-wrap: wrap; gap: 5px }
-.lessonChoices button { border-radius: 7px; color: #264970; padding: 7px 10px; font-size: 13px; background: white; border: 1px solid #c7d9f3 }
+.lessonChoices button { border-radius: 7px; color: var(--heading); padding: 7px 10px; font-size: 13px; background: var(--surface); border: 1px solid var(--edge) }
 .lessonChoices button[aria-pressed=true] { color: white; background: #225ed6; border-color: #225ed6 }
 .lessonChoices button:hover { border-color: #3276d2 }
 .gpuAction .gridOpt { min-height: 34px; font-size: 13px; white-space: normal }
 .gpuFigures .smallLabel { font-size: 14px }
-.gpuFigures .numberLabel { font: 600 25px Consolas, monospace; fill: #153f81 }
-.gpuFigures .tileLabel { font: 600 16px Consolas, monospace; fill: #193c6c }
+.gpuFigures .numberLabel { font: 600 25px Consolas, monospace; fill: var(--heading) }
+.gpuFigures .tileLabel { font: 600 16px Consolas, monospace; fill: var(--heading) }
 .gpuFigures .lightLabel { fill: white; font-weight: 600 }
+.gpuFigures :is(.console-command,.console-option,.console-argument) { fill: currentColor; font-weight: 600 }
+/* Pixel and material samples keep their own colours in either theme. */
+[data-theme="dark"] .gpuFigures .sampleLabel {
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--inset);
+  stroke-linejoin: round;
+  stroke-width: 3px;
+}
 .gpuLineHint, .gpuResult { overflow-wrap: anywhere }
 .lessonSelect { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; max-width: 100% }
 .lessonSelect select { width: auto; margin: 0; max-width: 100%; font-size: 14px }
-.gpuFigures .okLabel { fill: #096552; font-weight: 600 }
-.gpuFigures .warnLabel { fill: #ad4b13; font-weight: 600 }
+.gpuFigures .okLabel { fill: var(--success); font-weight: 600 }
+.gpuFigures .warnLabel { fill: var(--warning); font-weight: 600 }
 .gpuSourceTabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px }
-.gpuSourceTabs button { padding: 7px 10px; font-size: 13px; font-weight: 550; color: #4a607d; border-radius: 7px }
-.gpuSourceTabs button:hover { color: var(--blue); background: #f4f8ff }
-.gpuSourceTabs button[aria-pressed=true] { color: #154faf; background: #e6f0ff }
+.gpuSourceTabs button { padding: 7px 10px; font-size: 13px; font-weight: 550; color: var(--secondary); border-radius: 7px }
+.gpuSourceTabs button:hover { color: var(--blue); background: var(--hover) }
+.gpuSourceTabs button[aria-pressed=true] { color: var(--link); background: var(--soft) }
 .gpuSource .sourceBar { padding-block: 11px }
 .gpuSource .lessonCode pre code { font-size: 13px; line-height: 1.52 }
 .gpuSource .watch code { overflow-wrap: anywhere }
-.gpuLineHint { margin-top: 12px; color: #425975; font-size: 14px; line-height: 1.55 }
-.gpuLineHint b { display: inline-block; margin-right: 7px; color: #1d416e }
+.gpuLineHint { margin-top: 12px; color: var(--body); font-size: 14px; line-height: 1.55 }
+.gpuLineHint b { display: inline-block; margin-right: 7px; color: var(--heading) }
 @media (max-width: 1180px) {
   .gpuWalk { gap: 16px }
   .gpuSource .srcLine i { width: 36px; padding-right: 8px }

@@ -1,5 +1,6 @@
 import {AppWindow,ArrowRight,Boxes,Check,CircleX,Cpu,FolderOpen,Gpu,Repeat2,RotateCcw,SquareTerminal} from 'lucide-react'
 import type {StartMoment} from './startModel'
+import {HighlightedCode} from './codeHighlight'
 
 function FileArt(){
   return <svg className="sw-art" viewBox="0 0 170 142" aria-hidden="true">
@@ -52,7 +53,7 @@ function LaunchFile({gpu,next}:{gpu:boolean,next:()=>void}){
 
 function Options({gpu,setGpu}:{gpu:boolean,setGpu:(gpu:boolean)=>void}){
   return <div className="sw-options">
-    <div className="sw-cli"><SquareTerminal size={20}/><code>MGPU-Voxels.exe{gpu&&<mark> --gpu</mark>}</code></div>
+    <div className="sw-cli"><SquareTerminal size={20}/><HighlightedCode language="Console" code={gpu?'MGPU-Voxels.exe --gpu':'MGPU-Voxels.exe'}/></div>
     <div className="sw-choose" role="group" aria-label="Кто соберёт поверхность блоков">
       {[Cpu,Gpu].map((Icon,i)=><button key={i} onClick={()=>setGpu(!!i)} aria-pressed={gpu===!!i}>
         <Icon size={34}/><b>{i?'Видеокарта':'Процессор'}</b><span>{i?'GPU':'CPU'}</span>

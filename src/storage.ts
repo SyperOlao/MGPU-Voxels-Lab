@@ -3,7 +3,7 @@ import type {RecordItem} from './content'
 export const storageKey = 'mgpu-voxels-lab.v1'
 const limits = {task: 2, file: 2, issue: 3, note: 0}
 
-function validate(data: unknown): RecordItem[] {
+export function validate(data: unknown): RecordItem[] {
   if (!Array.isArray(data)) throw Error('Неверный формат копии')
   const ids = new Set<string>()
   for (const r of data) {
@@ -36,8 +36,8 @@ export function writeRecord(record: RecordItem): RecordItem | null {
   return next
 }
 
-export function backup() {
-  const json = JSON.stringify({format: storageKey, records: readRecords()}, null, 2)
+export function backup(records = readRecords()) {
+  const json = JSON.stringify({format: storageKey, records}, null, 2)
   const url = URL.createObjectURL(new Blob([json], {type:'application/json'}))
   const link = document.createElement('a')
   link.download = 'mgpu-records-' + new Date().toISOString().slice(0,10) + '.backup.json'
@@ -46,11 +46,17 @@ export function backup() {
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
-export function restore(json: string): RecordItem[] | null {
+export function parseBackup(json: string, target: string): RecordItem[] | null {
   const data = JSON.parse(json)
   if (data?.format !== storageKey) throw Error('Неверный формат копии')
   const rows = validate(data.records)
-  if (!window.confirm('Заменить все локальные правки записями из копии ('+rows.length+')? Это действие нельзя отменить.')) return null
+  if (!window.confirm('Заменить все правки '+target+' записями из копии ('+rows.length+')? Это действие нельзя отменить.')) return null
+  return rows
+}
+
+export function restore(json: string): RecordItem[] | null {
+  const rows = parseBackup(json, 'в этом браузере')
+  if (!rows) return null
   localStorage.setItem(storageKey, JSON.stringify(rows))
   return rows
 }

@@ -1,0 +1,111 @@
+.cq-lesson { --cq-host:#345176; --cq-transfer:#7f55cc }
+.cq-lead { padding:0 var(--pad) 16px }
+.cq-plan {
+  display:grid;
+  grid-template-columns:24% 8% minmax(0,1fr);
+  grid-template-rows:1fr 1fr;
+  gap:16px 0;
+  padding:clamp(16px,2.2cqw,30px) var(--pad);
+  border-block:1px solid var(--border);
+  background:radial-gradient(ellipse at center,var(--scene-center),var(--scene-edge));
+}
+.cq-host,.cq-job { display:grid }
+.cq-host { grid-row:1/3; align-content:center; place-items:center; text-align:center; gap:4px; color:var(--heading) }
+.cq-host>svg { width:min(80%,190px) }
+.cq-host span { font-size:14px }
+.cq-host label { width:95%; max-width:260px; margin-top:12px; font-size:15px; font-weight:550; color:var(--body) }
+.cq-host b { color:var(--link) }
+.cq-host input { display:block; accent-color:var(--first); margin:10px 0 0; padding:0; cursor:ew-resize }
+.cq-branch { grid-row:1/3; width:100%; height:100%; fill:none }
+.cq-branch path { vector-effect:non-scaling-stroke; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round }
+.cq-job {
+  grid-template-columns:21% 1fr 31%;
+  align-content:start;
+  align-items:stretch;
+  text-align:left;
+  gap:clamp(12px,1.8cqw,24px);
+  padding:14px clamp(14px,1.8cqw,26px);
+  background:var(--surface);
+  border-radius:12px;
+  border-left:4px solid var(--gpu);
+  box-shadow:0 2px 6px #19395710;
+}
+.cq-job>svg { width:100%; align-self:start }
+.cq-job h3 { color:var(--gpu-text); font-size:clamp(17px,1.65cqw,20px) }
+.cq-job strong { display:block; margin:5px 0; color:var(--heading); font-size:15px; font-weight:550 }
+.cq-job p { font-size:14px; line-height:1.45 }
+.cq-plan+.dg-intro details { margin-top:6px }
+.cq-scenarios { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:0 var(--pad) 14px; font-size:15px; color:var(--body) }
+.cq-scenarios>span { font-size:14px; color:var(--secondary); margin-left:auto }
+.cq-time { background:var(--hover); padding:var(--pad); border-block:1px solid var(--border) }
+.cq-chart { display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px; padding-top:32px }
+.cq-names,.cq-lanes { display:grid; grid-template-rows:repeat(3,34px); gap:10px; align-items:center }
+.cq-names b:first-child { color:var(--body) }
+.cq-names b:nth-child(2) { color:var(--blue) }
+.cq-names b:last-child { color:var(--success) }
+.cq-lanes,.cq-lanes>div { position:relative }
+.cq-lanes>div { height:100%; background:var(--track); border-radius:5px }
+.cq-lanes i { position:absolute; inset-block:0; border-radius:5px; box-shadow:inset 0 0 0 1px var(--surface) }
+.cq-hostWork { background:var(--cq-host) }
+.cq-first { background:var(--first) }
+.cq-second { background:var(--second) }
+.cq-copy { background:var(--cq-transfer) }
+.cq-wait { background:repeating-linear-gradient(-45deg,#ffe6bc 0 5px,#df9b35 5px 7px) }
+.cq-now { position:absolute; inset-block:-6px; width:2px; margin-left:-1px; background:#142846; box-shadow:0 0 0 1px #fff; pointer-events:none }
+.cq-future { position:absolute; inset:0 0 0 auto; background:#f4f8ff4d; pointer-events:none }
+.cq-lesson .cq-now b { background:#142846; color:white; white-space:nowrap; padding:3px 8px; position:absolute; bottom:100%; border-radius:6px; font-size:14px }
+.cq-key { display:flex; flex-wrap:wrap; gap:6px 18px; margin:20px 0; font-size:14px; color:var(--secondary) }
+.cq-key span { display:inline-flex; gap:6px; align-items:center }
+.cq-key i { width:19px; height:12px; border-radius:3px }
+.cq-states { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; color:var(--body) }
+.cq-states>div { display:grid; gap:4px; padding:12px 15px; border-radius:9px; background:var(--surface); align-content:start }
+.cq-states [data-wait=true] { color:var(--warning); background:var(--warning-bg) }
+.cq-states [data-done=true] { color:var(--success); background:var(--success-bg) }
+.cq-states strong { font-size:15px }
+.cq-states span { font-size:14px }
+.cq-explain a,.cq-compare a,.cq-lesson .sg-more { justify-self:start; align-self:start; white-space:normal }
+.cq-compare { display:grid; grid-template-columns:1fr 1fr; gap:26px }
+.cq-compare>div { display:grid; grid-template-rows:auto 1fr auto; gap:10px; border-top:3px solid var(--cq-host); padding-top:14px }
+.cq-compare>div+div { border-color:var(--second) }
+.cq-compare p { font-size:15px }
+.cq-lesson code { color:var(--link) }
+@container (max-width:860px) {
+  .cq-job { grid-template-columns:17% 1fr 29%; padding:12px; gap:10px }
+  .cq-plan { grid-template-columns:24% 7% 1fr }
+  .cq-host label { font-size:14px }
+  .cq-job strong { font-size:14px }
+  .cq-lesson .dg-steps { display:grid; grid-template-columns:repeat(3,1fr) }
+  .cq-states>div { padding:10px }
+}
+@container (max-width:710px) {
+  .cq-plan { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto auto; gap:14px; padding:14px }
+  .cq-host { grid-row:1; grid-column:1/-1; grid-template-columns:30% auto; max-width:425px; width:100%; justify-self:center }
+  .cq-host>svg { grid-row:1/4; width:100% }
+  .cq-host label { margin-top:3px }
+  .cq-branch { display:none }
+  .cq-job { grid-template-columns:1fr; text-align:center; border-left:0; border-top:3px solid var(--gpu) }
+  .cq-job>svg { display:none }
+  .cq-preview { grid-row:1 }
+  .cq-job p { font-size:14px }
+  .cq-compare { grid-template-columns:1fr; gap:16px }
+  .cq-states { grid-template-columns:1fr; gap:6px }
+  .cq-states>div { grid-template-columns:43% 1fr; align-items:center; padding:9px }
+  .cq-states strong,.cq-states span { font-size:13px }
+  .cq-chart { gap:8px; font-size:13px }
+  .cq-names,.cq-lanes { grid-template-rows:repeat(3,27px); gap:7px }
+  .cq-key { margin:16px 0; gap:5px 12px; font-size:13px }
+  .cq-scenarios { justify-content:center }
+  .cq-scenarios>span { width:100%; margin:0; text-align:center }
+  .cq-lesson .cq-scenarios .sg-choices { flex:1; max-width:285px }
+}
+@container (max-width:470px) {
+  .cq-time,.cq-plan { padding:12px }
+  .cq-plan { gap:8px }
+  .cq-job { padding:9px }
+  .cq-job h3 { font-size:15px }
+  .cq-job p,.cq-job strong { font-size:13px }
+  .cq-job strong { min-height:2.6em }
+  .cq-lesson .dg-steps { padding-inline:8px; gap:4px }
+  .cq-lesson .dg-steps button { gap:4px; font-size:12px; padding-inline:2px }
+  .cq-lead { padding-inline:16px }
+}

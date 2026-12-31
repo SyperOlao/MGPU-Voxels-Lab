@@ -1,0 +1,27 @@
+.account-loading{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;min-height:40vh;padding:24px}
+.account-login,.account-user{flex:none;min-height:38px;gap:9px;padding:0 13px;border-radius:9px;border:1px solid var(--edge);background:var(--surface);white-space:nowrap;color:var(--text);font-weight:550}
+.account-login:hover,.account-user:hover{background:var(--hover);border-color:var(--accent-border)}
+.account-user{background:var(--soft);border-color:var(--border);color:var(--link)}
+.account-user span,header:has(.account-login,.account-user) .current{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-user span{max-width:145px}
+.account-user b{display:none}
+.account-status,.account-actions{display:flex;align-items:center;gap:10px}
+.account-status{background:var(--soft);color:var(--link);border-radius:8px;padding:10px 12px}
+.account-actions{justify-content:space-between;flex-wrap:wrap;gap:14px}
+.account-actions .secondary{white-space:normal}
+@media(max-width:1280px){
+  header:has(.account-login,.account-user) .search{width:36px;justify-content:center}
+  header:has(.account-login,.account-user) .search :is(span,kbd){display:none}
+}
+@media(max-width:1060px){
+  header:has(.account-login,.account-user) :is(.repo,.crumb){display:none}
+}
+@media(max-width:650px){
+  .account-login span span,.account-user span{display:none}
+  .account-user b{display:block}
+  .account-login,.account-user{min-height:34px;padding:0 9px;gap:6px}
+}
+@media(max-width:380px){
+  .main header:has(.account-login,.account-user){gap:4px;padding-inline:8px}
+  .main header:has(.account-login,.account-user) .divider{display:none}
+}

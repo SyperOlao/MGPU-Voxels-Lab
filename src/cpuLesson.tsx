@@ -4,6 +4,7 @@ import {cpuWall,schedule} from './lessonModels'
 import {range} from './model'
 import {excerpt} from './traceSteps'
 import {faces,rectangles} from './assembly'
+import {cpuReadings} from './architectureMesh'
 
 export const cpuTitles=(merge:boolean)=>['Очередь','Поток',merge?'Маска':'Сосед',merge?'Прямоугольник':'Квадраты','Ревизия','Загрузка']
 
@@ -12,7 +13,7 @@ function Blocks({covered,mask=false}:{covered:boolean,mask?:boolean}){
     {range(6).map(i=>{
       const blocked=i===1&&covered
       return <g key={i} transform={'translate('+(31+50*(i%3))+' '+(66-50*Math.floor(i/3))+')'}>
-        <rect width="47" height="47" rx="3" fill={blocked?'#ffcd97':'#b9d8ff'} stroke={blocked?'#c06217':'#437cca'}/>
+        <rect width="47" height="47" rx="3" fill={blocked?'var(--warning-bg)':'var(--diagram-highlight)'} stroke={blocked?'#c06217':'#437cca'}/>
         {mask?<text x="24" y="30" className="gpuBit">{blocked?0:1}</text>:blocked&&
           <path d="M0 0L9 -8H56L47 0ZM47 0L56 -8V39L47 47Z" fill="#ffdfb8" stroke="#c06217"/>}
       </g>
@@ -33,7 +34,7 @@ function Mesh({wall,merge}:{wall:ReturnType<typeof cpuWall>,merge:boolean}){
 
 function Revision({label,rev,detail,changed=false}:{label:string,rev:number,detail:string,changed?:boolean}){
   return <Diagram label={label}>
-    <rect x="28" y="18" width="154" height="82" rx="9" fill="white" stroke={changed?'#d97125':'#84aedf'}/>
+    <rect x="28" y="18" width="154" height="82" rx="9" fill="var(--surface)" stroke={changed?'#d97125':'#84aedf'}/>
     <rect x="42" y="32" width="33" height="33" rx="5" fill={changed?'#ffbf7c':'#a4ccff'}/>
     <text x="126" y="56" className={changed?'warnLabel':'gpuBlue'}>rev {rev}</text>
     <path d="M44 76H166M44 87H132" stroke="#c6dafa" strokeWidth="5"/>
@@ -52,16 +53,17 @@ function QueueGrid({dirty,count}:{dirty:number,count:number}){
   const w=168/cols,h=108/rows
   return <Diagram label="Очередь dirty">
     {range(cols*rows).map(i=><rect key={i} x={21+i%cols*w} y={7+Math.floor(i/cols)*h}
-      width={w-3} height={h-3} rx="3" fill={i<count?'#377be4':i<dirty?'#ffbf82':'#dee9f8'}/>)}
+      width={w-3} height={h-3} rx="3" fill={i<count?'#377be4':i<dirty?'#ffbf82':'var(--diagram-cell)'}/>)}
     <text x="105" y="142">Ждут · {dirty-count}</text>
   </Diagram>
 }
 
-export function CpuLesson({index,go,merge,scenario}:LessonProps&{merge:boolean,scenario?:ReturnType<typeof useCpuScenario>}){
+export function CpuLesson({index,go,extended,merge,scenario}:LessonProps&{merge:boolean,scenario?:ReturnType<typeof useCpuScenario>}){
   const local=useCpuScenario()
   const {dirty,setDirty,busy,setBusy,timing,edit}=scenario??local
   const [covered,cover]=useState(true)
-  const {waiting,count,outstanding}=schedule(dirty,busy)
+  const jobs=schedule(dirty,busy)
+  const {waiting,count,outstanding}=jobs
   const wall=useMemo(()=>cpuWall(covered,merge),[covered,merge])
   const {front,total,vertices,indices,material,blocked,visible,after}=wall
   const bits=(n:number)=>n.toString(2).padStart(3,'0')
@@ -77,7 +79,7 @@ export function CpuLesson({index,go,merge,scenario}:LessonProps&{merge:boolean,s
       body:'После правки чанк ждёт пересборки в очереди dirty. За один вызов Schedule передаёт потокам до четырёх заданий. Вместе с уже запущенными и готовыми результатами разрешено держать не больше восьми.',
       figures:<><QueueGrid dirty={dirty} count={count}/><Diagram label="Места для заданий">
         {range(8).map(i=><rect key={i} x={21+i%4*43} y={21+Math.floor(i/4)*45} width="38" height="39" rx="5"
-          fill={i<busy?'#7993b7':i<outstanding?'#377be4':'#dee9f8'}/>)}
+          fill={i<busy?'#7993b7':i<outstanding?'#377be4':'var(--diagram-cell)'}/>)}
         <text x="105" y="142">Занято · {outstanding} из 8</text>
       </Diagram></>,
       controls:<><Slider label="В очереди" min={1} max={49} value={dirty} set={setDirty}/><Slider label="Уже занято" max={7} value={busy} set={setBusy}/></>,
@@ -160,5 +162,5 @@ export function CpuLesson({index,go,merge,scenario}:LessonProps&{merge:boolean,s
       ]
     }
   ]
-  return <LessonView step={steps[index]} go={go}/>
+  return <LessonView step={steps[index]} go={go} insight={extended?cpuReadings(jobs,wall,timing,merge)[index]:undefined}/>
 }

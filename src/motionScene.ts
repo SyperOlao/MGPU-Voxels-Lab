@@ -38,7 +38,6 @@ export function animateVolume(canvas:HTMLCanvasElement,faces:number,draw:Paint){
 type Buffers={id:unknown,source?:HTMLCanvasElement,target:HTMLCanvasElement}
 const buffers=new WeakMap<HTMLCanvasElement,Buffers>()
 export function revealBuffer(canvas:HTMLCanvasElement,id:unknown,overlay?:Paint){
-  const ctx=canvas.getContext('2d')!
   const {width:w,height:h}=canvas
   const old=buffers.get(canvas)
   const same=old?.id===id
@@ -47,6 +46,36 @@ export function revealBuffer(canvas:HTMLCanvasElement,id:unknown,overlay?:Paint)
   target.width=w;target.height=h
   target.getContext('2d')!.drawImage(canvas,0,0)
   buffers.set(canvas,{id,source,target})
+  return revealFrames(canvas,target,()=>source,overlay)
+}
+
+// A pass always follows its pipeline predecessor, even after a jump or replay.
+// Reuse the two surfaces, but invalidate both views on every camera/seed change.
+export function revealPass(canvas:HTMLCanvasElement,pass:number,draw:(surface:HTMLCanvasElement,stage:number|'geometry')=>void){
+  const old=buffers.get(canvas)
+  const target=old?.target??canvas.ownerDocument.createElement('canvas')
+  const pair={id:pass,target,source:old?.source}
+  buffers.set(canvas,pair)
+  draw(target,pass)
+  if(canvas.width!==target.width)canvas.width=target.width
+  if(canvas.height!==target.height)canvas.height=target.height
+  let ready=false
+  return revealFrames(canvas,target,()=>{
+    // Output copies the main pass without changing the pixels.
+    if(pass===4)return target
+    // At the end of the animation, orbiting needs just the current pass.
+    if(!ready){
+      pair.source??=canvas.ownerDocument.createElement('canvas')
+      draw(pair.source,pass===0?'geometry':pass-1)
+      ready=true
+    }
+    return pair.source
+  })
+}
+
+function revealFrames(canvas:HTMLCanvasElement,target:HTMLCanvasElement,before:()=>HTMLCanvasElement|undefined,overlay?:Paint){
+  const ctx=canvas.getContext('2d')!
+  const {width:w,height:h}=canvas
   let last=-1
   return bindCanvas(canvas,time=>{
     if(time===last)return
@@ -56,6 +85,7 @@ export function revealBuffer(canvas:HTMLCanvasElement,id:unknown,overlay?:Paint)
     ctx.resetTransform()
     ctx.clearRect(0,0,w,h)
     if(p<1){
+      const source=before()
       if(!source)ctx.globalAlpha=.4
       ctx.drawImage(source??target,0,0,w,h)
       ctx.globalAlpha=1
@@ -81,6 +111,7 @@ type Snapshot={
 const previous=new WeakMap<HTMLElement,Snapshot>()
 const geometry=['x','y','cx','cy','r','height','width']
 const color=['fill','stroke']
+const isPaint=(value?:string)=>value?.startsWith('#')||value?.startsWith('var(')
 const query=<T extends Element>(el:Element,sel:string)=>Array.from(el.querySelectorAll<T>(sel))
 const attributes=[...geometry,...color,'d','transform','class']
 function describe(el:SVGElement){
@@ -97,7 +128,7 @@ function movement(before:Shape,after:Shape){
     }
   }
   for(const key of color){
-    if(before[key]!==after[key]&&before[key]?.startsWith('#')&&after[key]?.startsWith('#')){
+    if(before[key]!==after[key]&&isPaint(before[key])&&isPaint(after[key])){
       start[key]=before[key]
       end[key]=after[key]
     }
@@ -165,11 +196,11 @@ export function prepareScene(scope:HTMLElement,panel:HTMLElement,cues:Cue[]){
     }
     if(figure){
       const start=result?middle:0
-      register(figure.querySelector('figcaption')!,[{color:'#22509a'},{color:'#145eee',fontWeight:700},{color:'#263f64'}],start,result?.98:middle+.1)
+      register(figure.querySelector('figcaption')!,[{color:'var(--link)'},{color:'var(--blue)',fontWeight:700},{color:'var(--heading)'}],start,result?.98:middle+.1)
     }
   }
   const arrow=scope.querySelector('.gpuFigures>svg,.assemblyDiagram>svg')
-  if(arrow)register(arrow,[{opacity:.15,translate:'-7px'},{opacity:1,translate:'3px',color:'#145ee7'},{translate:'0px'}],middle-.12,output+.16)
+  if(arrow)register(arrow,[{opacity:.15,translate:'-7px'},{opacity:1,translate:'3px',color:'var(--blue)'},{translate:'0px'}],middle-.12,output+.16)
   const values=panel.querySelectorAll('.watch code')
   const statements=cues.map(c=>c.lines.map(n=>panel.querySelector('[data-line="'+n+'"]>span')?.textContent).join(' ').split(/\W+/))
   values.forEach(v=>{

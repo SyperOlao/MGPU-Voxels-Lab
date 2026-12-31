@@ -1,0 +1,137 @@
+.profiler {
+  container-type:inline-size;
+  font-variant-numeric:tabular-nums;
+  --pf-blue:var(--link);
+  --pf-green:var(--success);
+}
+.pfSelect,.pfControls,.pfEvents,.pfGroups,.pfStep,.pfSources,.pfMoment {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.pfSelect {font-size:14px;color:var(--secondary);max-width:100%}
+.pfSelect select {width:285px;max-width:100%;margin:0;color:var(--text);scroll-margin-top:65px;font-weight:500}
+.pfLayout {display:grid;grid-template-columns:minmax(0,1.95fr) minmax(330px,1fr);gap:24px;margin-top:18px}
+.pfMain {min-width:0}
+.profiler .pfDefinition {margin:0 0 15px;min-height:3.1em}
+.pfDefinition code {border-radius:5px;padding:2px 6px;background:var(--inset);color:var(--body)}
+.pfLegend {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pfMode0 {color:var(--pf-blue)}
+.pfMode1 {color:var(--pf-green)}
+.pfLegend>div {padding:13px 15px;border-radius:10px;background:var(--hover)}
+.pfLegend>div+div {background:var(--success-bg)}
+.pfLegend>div>div {display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.pfLegend b {display:flex;align-items:center;gap:7px;font-size:15px}
+.pfLegend b:before {content:'';width:22px;border-top:3px solid var(--pf-blue)}
+.pfLegend .pfMode1 b:before {border-top:3px dashed var(--pf-green)}
+.pfLegend strong {font-size:21px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.pfLegend small {font-size:14px;color:var(--body);line-height:1.45}
+
+.pfChart {padding:32px 16px 38px 70px}
+.pfPlot {height:clamp(174px,16cqw,248px);position:relative;cursor:crosshair;user-select:none;isolation:isolate}
+.pfPlot svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pfGridLine,.pfSwitch,.pfTick,.pfCursor,.pfPoint,.pfHover {position:absolute;pointer-events:none}
+.pfGridLine {left:0;right:0;border-top:1px solid var(--border)}
+.pfGridLine span,.pfTick {color:var(--secondary);font-size:13px;white-space:nowrap}
+.pfGridLine span {position:absolute;right:calc(100% + 10px);transform:translateY(-55%)}
+.pfTick {top:calc(100% + 9px);transform:translateX(-50%)}
+.pfSwitch,.pfCursor,.pfHover {top:-8px;bottom:0;border-left:1.5px solid var(--heading)}
+.pfSwitch {border-left:2px dashed #db8d26}
+.pfSwitch b {position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-size:13px;color:var(--warning)}
+.pfPoint {border-radius:50%;width:6px;height:6px;background:currentColor;transform:translate(-50%,-50%)}
+.pfSelected {width:14px;height:14px;border:2px solid white;z-index:1}
+.pfSelected.pfMode1 {width:10px;height:10px}
+.pfHover {border-left:1px dashed #667da2;z-index:2}
+.pfHover>div {position:absolute;top:15%;border-radius:9px;white-space:nowrap;background:#1a2e4bf5;color:#e3edff;padding:11px 14px;box-shadow:0 5px 15px #1e3e631c;font-size:13px}
+.pfHover span {display:flex;justify-content:space-between;gap:16px;margin-top:6px;color:white}
+.pfControls {flex-wrap:nowrap}
+.pfControls button {min-height:35px;padding:0 8px;flex-shrink:0}
+.pfControls .primary {min-width:92px}
+.pfControls input {flex:1;padding:0;margin:0 3px;accent-color:var(--blue);cursor:pointer}
+.pfControls>b {min-width:76px;text-align:right;font-size:14px}
+.pfEvents {margin-top:13px;gap:6px}
+.pfEvents button,.pfGroups button {padding:7px 10px;gap:6px;color:var(--body);font-size:14px;border:1px solid var(--border);border-radius:8px;font-weight:500}
+.pfEvents button {font-size:13px;padding:6px 9px}
+.pfEvents b {font-weight:600}
+.pfEvents button:hover,.pfGroups button:hover,.pfRow:hover {background:var(--hover);color:var(--pf-blue)}
+.pfEvents button[aria-pressed=true],.pfGroups button[aria-pressed=true] {border-color:var(--accent-border);background:var(--soft);color:var(--pf-blue)}
+.profiler p.pfNote {font-size:14px;margin:17px 0 0}
+
+.pfProgress {padding:19px 21px;border-radius:12px;border:1px solid var(--border);background:var(--inset);display:flex;flex-direction:column}
+.pfMoment b {background:var(--soft);color:var(--pf-blue);border-radius:6px;padding:5px 8px;font-size:14px}
+.pfMoment h3 {font-size:17px;letter-spacing:-.02em}
+.pfProgress p {color:var(--body)}
+.pfProgress .textlink {align-self:flex-start;margin-bottom:16px;white-space:normal}
+.pfCounts {display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:center;text-align:center;gap:12px 6px;font-size:14px}
+.pfCounts small,.pfCounts span {text-align:left;color:var(--body);margin:0;line-height:1.4}
+.pfCounts span {display:flex;align-items:center;gap:7px}
+.pfCounts span i {width:11px;height:11px;flex-shrink:0;border-radius:3px}
+.pfTiles {display:grid;grid-template:repeat(7,1fr)/repeat(7,1fr);gap:3px;width:min(93%,130px);aspect-ratio:1;margin:0 auto}
+.pfTiles i {border-radius:3px}
+.pfWaiting {background:#f2b24c}
+.pfPending {background:#4884ef}
+.pfReady {background:#13a988}
+.pfDrawn {border-top:1px solid var(--border);padding-top:12px;white-space:nowrap}
+.pfInspector {scroll-margin-top:12px}
+.pfStep .secondary {padding:0 10px;min-height:34px}
+.pfGroups {margin:17px 0 12px}
+.pfTable {margin-top:16px}
+.pfRow {display:grid;align-items:center;grid-template-columns:minmax(199px,1fr) repeat(2,minmax(125px,.64fr)) minmax(220px,2fr);width:100%;gap:16px;padding:13px 14px;border-bottom:1px solid var(--border);font-size:14px;line-height:1.45}
+.pfRow>span:first-child {display:flex;align-items:center;gap:10px;font-weight:600}
+.pfRow>span:first-child svg {color:var(--blue)}
+.pfRow>span:last-child {color:var(--secondary)}
+.pfRow code {display:block;font-size:12px;font-weight:400;margin-top:2px}
+.pfRow b,.pfHeading>span:nth-child(2),.pfHeading>span:nth-child(3) {text-align:right}
+.pfRow[aria-pressed=true] {background:var(--hover);box-shadow:inset 3px 0 var(--blue)}
+.pfHeading {background:var(--inset);font-weight:600;color:var(--body);padding:9px 14px;border-radius:8px 8px 0 0}
+.pfHeading small {margin-top:0}
+.pfRow b small {display:none}
+.pfSources {gap:8px 16px;margin-top:14px;color:var(--secondary);font-size:14px}
+.pfSources span {margin-right:auto}
+
+@container (max-width:1010px){
+  .pfLayout {grid-template-columns:1fr;gap:18px}
+  .pfProgress {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;gap:0 24px;align-items:start}
+  .pfProgress .textlink {justify-self:start}
+  .pfCounts {grid-area:1/2/4/3;align-self:stretch;align-content:start;margin:0;gap:9px 6px}
+  .pfTiles {width:min(90%,98px)}
+  .profiler .pfDefinition {min-height:0}
+}
+@container (max-width:760px){
+  .pfProgress {display:flex;padding:16px}
+  .pfCounts {width:100%;max-width:470px;margin:0 auto}
+  .pfRow {grid-template-columns:1fr 1fr;gap:8px;padding:15px 10px}
+  .pfRow>span {grid-column:span 2}
+  .pfHeading {display:none}
+  .pfRow b {text-align:left;font-size:16px}
+  .pfRow b small {display:block;color:inherit;margin:0 0 2px}
+  .pfLegend>div {padding:12px}
+  .pfLegend strong {font-size:19px}
+  .pfChart {padding-left:59px}
+  .pfMinor {display:none}
+  .pfLegend>div>div {flex-direction:column;align-items:flex-start}
+  .pfLegend small {font-size:13px}
+}
+@container (max-width:510px){
+  .pfSelect {width:100%;flex-direction:column;align-items:flex-start}
+  .pfSelect select {width:100%}
+  .pfLegend {gap:7px}
+  .pfLegend b {font-size:14px}
+  .pfLegend b:before {width:14px}
+  .pfLegend>div {padding:10px}
+  .pfLegend strong {font-size:17px}
+  .pfControls {gap:5px;flex-wrap:wrap}
+  .pfControls input {order:-1;flex:0 0 100%;margin:2px 0 9px}
+  .pfControls>b {margin-left:auto}
+  .pfEvents button,.pfGroups button {font-size:13px;padding:6px 7px}
+  .pfProgress {padding:13px}
+  .pfCounts,.pfCounts small {font-size:12px}
+  .pfCounts {gap:10px 4px;grid-template-columns:1.25fr 1fr 1fr}
+  .pfTiles {gap:2px}
+  .pfTiles i {border-radius:2px}
+  .pfHover {display:none}
+  .pfChart {padding-left:48px}
+  .pfGridLine span,.pfTick {font-size:11px}
+  .pfGridLine span {right:calc(100% + 6px)}
+}

@@ -1,26 +1,30 @@
-import {useEffect,useRef,useMemo,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useMemo,useState} from 'react'
 import {Box,Boxes,Grid3x3,Maximize2,Minimize2,Plus,Minus,RotateCcw,Triangle,Shuffle,Mountain,CloudRain,Save} from 'lucide-react'
 import {generate,paint} from './terrain'
 import {landscape,landscapes,drawWeather,type Sky} from './landscape'
 import {landscapeGL} from './landscapeGL'
 import {renderStage,weatherFrame,type Orbit} from './stageRender'
-import {revealBuffer} from './motionScene'
+import {revealPass} from './motionScene'
 export function Seed({seed,setSeed}:{seed:number,setSeed:(n:number)=>void}){
  return <label className="seed"><span>Seed</span><input aria-label="Seed" key={seed} inputMode="numeric" defaultValue={seed} style={{width:Math.max(31,String(seed).length*9+8)}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{let n=Number(e.target.value);if(!/^\d+$/.test(e.target.value)||n>4294967295)e.target.value=String(seed);else setSeed(n)}}/><button aria-label="Случайный seed" title="Случайный seed" onClick={()=>setSeed(Math.floor(Math.random()*99999))}><Shuffle size={16}/></button></label>
 }
-type SceneProps={seed:number,setSeed:(n:number)=>void,overview?:boolean,pass?:number,
+export const sceneModes=['3D-вид','Сетка','Чанки']
+export const scenePresets=[...landscapes.map(({name})=>name+' · v5'),'Демо-сцена','Рельеф · v1']
+export type SceneView={preset:number,mode:number}
+type SceneProps={seed:number,setSeed:(n:number)=>void,overview?:SceneView&{change:(next:SceneView)=>void},pass?:number,
   weather?:{sky:Sky,index:number,choose:(index:number)=>void}}
 const initial:Orbit={a:.71,b:.455,z:1,panX:0,panY:0}
 const pitch=(n:number)=>Math.max(.12,Math.min(1.48,n))
-export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
+export function Scene({seed,setSeed,overview,pass,weather}:SceneProps){
  const ref=useRef<HTMLCanvasElement>(null)
  const drag=useRef<{id:number,x:number,y:number,cam:Orbit,moved:boolean}|null>(null)
  const view=useRef(initial),redraw=useRef<()=>void>(()=>{})
  const renderer=useRef<ReturnType<typeof landscapeGL>>(undefined)
  const [software,setSoftware]=useState(false)
  const effects=useRef<HTMLCanvasElement>(null),weatherTime=useRef({value:0})
- const [preset,pick]=useState(overview?0:4),[mode,modeSet]=useState(0),[full,expand]=useState(false)
- const index=weather?.index??preset,sky=weather?.sky
+ const [localMode,setMode]=useState(0),[full,expand]=useState(false)
+ const index=weather?.index??overview?.preset??4,sky=weather?.sky,mode=overview?.mode??localMode
+ const modeSet=(next:number)=>overview?overview.change({preset:index,mode:next}):setMode(next)
  const model=useMemo(()=>index<3?landscape(seed,index):{...generate(seed,index===3),chunks:4},[seed,index])
  const gpu=!software&&'mesh' in model
  useEffect(()=>{
@@ -30,6 +34,7 @@ export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
   const gl=landscapeGL(canvas,model.mesh)
   if(!gl){fallback();return}
   renderer.current=gl
+  redraw.current()
   canvas.addEventListener('webglcontextlost',fallback)
   return ()=>{
     canvas.removeEventListener('webglcontextlost',fallback)
@@ -37,7 +42,7 @@ export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
     gl.dispose()
   }
  },[gpu,model])
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const canvas=ref.current!
   let frame=0
   let weatherDepth:Float32Array|undefined
@@ -77,8 +82,10 @@ export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
      }
      return
    }
-   paint(canvas,model,cam.a,cam.b,cam.z,mode,pass)
-   if(canvas.closest('[data-step-view]'))release=revealBuffer(canvas,pass)
+   if(pass===undefined)paint(canvas,model,cam.a,cam.b,cam.z,mode)
+   else if(canvas.clientWidth&&canvas.clientHeight){
+     release=revealPass(canvas,pass,(surface,stage)=>paint(surface,model,cam.a,cam.b,cam.z,mode,stage,canvas))
+   }
   }
   // Use the latest pose once per frame, even when input is faster than refresh.
   const draw=()=>{if(!frame)frame=requestAnimationFrame(render)}
@@ -118,7 +125,7 @@ export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
      change({a:a+(e.key==='ArrowRight'?.1:e.key==='ArrowLeft'?-.1:0),
        b:pitch(b+(e.key==='ArrowUp'?.09:e.key==='ArrowDown'?-.09:0))})
    }}/>
- <div className="segment">{['3D-вид','Сетка','Чанки'].map((l,i)=>{const Icon=[Box,Grid3x3,Boxes][i];return <button key={i} aria-pressed={i===mode} onClick={()=>modeSet(i)}><Icon size={16}/>{l}</button>})}</div>
+ <div className="segment">{sceneModes.map((l,i)=>{const Icon=[Box,Grid3x3,Boxes][i];return <button key={i} aria-pressed={i===mode} onClick={()=>modeSet(i)}><Icon size={16}/>{l}</button>})}</div>
  <button className="floater expand" aria-label={full?'Свернуть':'На весь экран'} title={full?'Свернуть':'На весь экран'} onClick={()=>expand(!full)}>{full?<Minimize2/>:<Maximize2/>}</button>
  <div className="tools"><div className="floater"><button aria-label="Приблизить" onClick={()=>zoom(.2)}><Plus/></button><button aria-label="Отдалить" onClick={()=>zoom(-.2)}><Minus/></button></div><button title="Сбросить камеру" aria-label="Сбросить камеру" className="floater" onClick={()=>change(initial)}><RotateCcw/></button></div>
  {sky&&<canvas aria-hidden ref={effects} className="weatherLayer"/>}
@@ -127,9 +134,8 @@ export function Scene({seed,setSeed,overview=false,pass=3,weather}:SceneProps){
    <a href="#roadmap/world-9"><Save size={16}/>Сохранения</a>
  </div>}
  {(overview||weather)&&<label className="landscape worldPreset"><Mountain size={16}/>
-   <select aria-label="Ландшафт" value={index} onChange={e=>(weather?.choose??pick)(+e.target.value)}>
-     {landscapes.map(({name},i)=><option value={i} key={i}>{name} · v5</option>)}
-     {!weather&&<><option value={3}>Демо-сцена</option><option value={4}>Рельеф · v1</option></>}
+   <select aria-label="Ландшафт" value={index} onChange={e=>weather?weather.choose(+e.target.value):overview?.change({preset:+e.target.value,mode})}>
+     {scenePresets.slice(0,weather?landscapes.length:undefined).map((name,i)=><option value={i} key={i}>{name}</option>)}
    </select></label>}
  </div>
  <div className="stats"><span><Boxes/>Чанки <b>{model.chunks}</b></span><span><Box/>Воксели <b>{model.blocks.toLocaleString('ru-RU')}</b></span><span><Triangle/>Треугольники <b>{(model.count*2).toLocaleString('ru-RU')}</b></span><Seed seed={seed} setSeed={setSeed}/></div>

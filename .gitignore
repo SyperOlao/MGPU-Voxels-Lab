@@ -11,6 +11,9 @@ node_modules/
 /Start.html
 /coverage/
 
+# Compiled Direct3D 12 examples
+/examples/bin/
+
 # Original Sites export and local record backups
 /original/
 *.backup.json

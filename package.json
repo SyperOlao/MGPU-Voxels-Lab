@@ -12,22 +12,34 @@
     "build:stages": "node scripts/compile-stages.mjs",
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort --open",
     "check": "tsc --noEmit",
+    "test:account": "node scripts/test-account.mjs",
     "build": "npm run check && vite build --base ./ && npm run offline",
     "offline": "node scripts/standalone.mjs",
     "preview": "vite preview --host 127.0.0.1 --open",
-    "test": "node scripts/test.mjs && node scripts/test-world.mjs"
+    "test": "node scripts/test.mjs && node scripts/test-world.mjs && node scripts/test-render.mjs && node scripts/test-cpu.mjs && node scripts/test-compute.mjs && node scripts/test-exchange.mjs && node scripts/test-cpp.mjs"
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-cpp": "6.0.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/theme-one-dark": "6.1.3",
+    "@codemirror/view": "6.44.5",
+    "@lezer/highlight": "1.2.5",
+    "@live-codes/clang-wasm": "0.3.0",
+    "@wasm-idle/llvm-core": "1.9.0",
+    "firebase": "13.5.1",
+    "fzstd": "0.1.1",
+    "lucide-react": "1.31.0",
     "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "lucide-react": "1.31.0"
+    "react-dom": "19.2.6"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
+    "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "vite": "8.0.13",
     "esbuild": "0.28.0",
-    "@types/node": "22.19.19"
+    "typescript": "5.9.3",
+    "vite": "8.0.13"
   }
 }

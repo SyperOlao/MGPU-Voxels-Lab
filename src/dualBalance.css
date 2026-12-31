@@ -1,0 +1,44 @@
+.ab-settings,.ab-decision { display:flex; flex-direction:column; gap:13px; padding:0 var(--pad) 18px }
+.ab-settings label,.ab-actions { display:flex; align-items:center; gap:10px; font-size:15px; color:var(--body) }
+.ab-settings label { cursor:pointer; align-self:flex-start }
+.ab-settings input[type=checkbox] { width:18px; height:18px; flex:none; margin:0; accent-color:var(--first) }
+.ab-lesson .dg-board { padding-block:20px }
+.ab-lesson .dg-scene { width:min(100%,390px); justify-self:center; font-size:clamp(11px,1.3cqw,14px); padding-bottom:1.9em }
+.ab-lesson .dg-device svg { width:min(90%,178px) }
+.ab-grid { position:absolute; inset:0; display:flex }
+.ab-grid>div { flex:1; display:flex; flex-direction:column; justify-content:end; border-right:1px solid #fff9 }
+.ab-grid>div:last-child { border-right:0 }
+.ab-grid span { background:var(--gpu); color:white; line-height:1.9; font-weight:600 }
+.ab-timings { padding:18px var(--pad) 12px }
+.ab-lesson .dg-bars { margin:16px 0 12px }
+.ab-timings p,.ab-decision>p { font-size:15px }
+.ab-actions { flex-wrap:wrap; padding:18px var(--pad) 0 }
+.ab-actions button:disabled { opacity:.55; cursor:default }
+.ab-decision>p { color:var(--secondary) }
+.ab-rates strong,.ab-formula strong { font-size:clamp(18px,2cqw,22px); display:block; margin:8px 0; color:var(--gpu-text) }
+.ab-formula { padding:16px; border-radius:12px; text-align:center; color:var(--body); background:var(--inset) }
+.ab-formula strong { margin:0 0 6px; color:var(--heading) }
+@media (prefers-reduced-motion:no-preference) {
+  .ab-lesson .dg-divider { transition:left .35s ease }
+  .ab-grid span { transition:background .35s ease }
+  .ab-lesson .dg-bars i { transition:width .35s ease }
+}
+@container (max-width:710px) {
+  .ab-lesson .dg-device svg { width:min(76%,108px) }
+  .ab-lesson .dg-device strong { font-size:14px }
+  .ab-settings .sg-choices { align-self:stretch }
+  .ab-settings .sg-choices button { flex:1; padding-inline:4px; white-space:normal }
+  .ab-settings label,.ab-timings p,.ab-decision>p { font-size:14px }
+  .ab-lesson .ab-rates { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@container (max-width:525px) {
+  .ab-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+  .ab-actions button { padding:0 6px; font-size:14px }
+  .ab-actions .primary { grid-column:1/-1 }
+  .ab-lesson .ab-rates { grid-template-columns:1fr }
+}
+@container (max-width:390px) {
+  .ab-actions { grid-template-columns:1fr }
+  .ab-settings .sg-choices { flex-direction:column; align-items:stretch }
+  .ab-settings .sg-choices button { font-size:14px }
+}

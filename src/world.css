@@ -1,9 +1,11 @@
 .stageNav { min-width:0 }
 .stageGroups { margin-bottom:14px; flex-wrap:wrap; gap:8px }
 .stageGroups small { margin:0 }
-.stageList.worldList { grid-template-columns:repeat(9,minmax(0,1fr)) }
+.stageList.worldList { grid-template-columns:repeat(6,minmax(0,1fr)) }
 .stageList.worldList button { flex-direction:column; align-items:flex-start }
 .worldLink { align-self:flex-start; white-space:normal }
+.scalingPick { flex-wrap:wrap; gap:12px }
+.scalingPick .seed { margin:0 }
 .worldLesson { padding:18px 22px; display:grid; grid-template-columns:minmax(0,1fr); gap:18px }
 .worldLesson>p { max-width:1100px }
 .worldLesson details { border-top:1px solid var(--border); padding-top:16px }
@@ -14,17 +16,17 @@
 .stageCode .traceShell { margin-top:12px }
 .stageCode .traceButtons { position:static }
 .worldLesson .sourceBar b { overflow-wrap:anywhere; color:#d5e7ff }
-.worldLesson .stageOrigin { margin:0; color:#546784; line-height:1.55 }
-.cutVersion { font-size:13px; font-weight:550; color:#2559ac }
+.worldLesson .stageOrigin { margin:0; color:var(--secondary); line-height:1.55 }
+.cutVersion { font-size:13px; font-weight:550; color:var(--link) }
 .cutFrame { position:relative; width:min(100%,500px) }
 .cutFrame canvas { display:block; width:100%; border-radius:8px; cursor:crosshair; image-rendering:pixelated }
 .cutFrame i { position:absolute; pointer-events:none }
 .cutMarker { box-sizing:content-box; aspect-ratio:1; transform:translate(-50%,-50%); border:2px solid #ffdb42; box-shadow:0 0 0 1.5px #361e2e,0 1px 5px #0006 }
 .cutRay { top:0; border-left:2px dashed #aa2626; transform:translateX(-1px) }
 .cutSelection { display:flex; align-items:center; justify-content:center; gap:9px; min-height:32px; flex-wrap:wrap }
-.cutSelection canvas { width:32px; height:32px; border-radius:4px; image-rendering:pixelated; background:#fff }
+.cutSelection canvas { width:32px; height:32px; border-radius:4px; image-rendering:pixelated; background:var(--surface) }
 .worldGrid { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:clamp(20px,3vw,54px); max-width:1160px; width:100%; margin:auto }
-.stageViewport { border:1px solid var(--border); border-radius:12px; overflow:hidden; background:white }
+.stageViewport { container-type:inline-size; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--surface) }
 .stageViewport .volTop { padding:12px 16px; flex-wrap:wrap }
 .stageViewport .volTop .tabs { margin:0 }
 .stageViewport .volTop .tabs button { gap:7px; padding:8px 11px }
@@ -40,23 +42,24 @@
 .stage3D .worldControls .tabs button { padding:7px 10px; font-size:13px }
 .stage3D .worldControls .slider { min-height:34px }
 .stage3D .worldControls .field { min-height:30px }
-.stage3D .worldControls small,.stageReadout small { font-size:13px; margin:0; color:#546784 }
+.stage3D .worldControls small,.stageReadout small { font-size:13px; margin:0; color:var(--secondary) }
 .stageModel .volStats { padding:12px 0 }
 .stageModel .volStats small { margin:0 }
 .stageModel .volStats b { font-size:18px }
-.stageEmpty { background:#fff; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:9px; padding:12px; text-align:center; font-size:14px; pointer-events:none }
+.stageEmpty { background:var(--surface); position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:9px; padding:12px; text-align:center; font-size:14px; pointer-events:none }
 .stageReadout { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:10px 15px; border-top:1px solid var(--border); gap:6px 12px }
 .stageReadout h3 { font-size:16px }
 .stagePlayback .stageSelection,.stageSelection label,.stageLegend,.stageLegend span,.stepHeading,.stepHeading label {
   display:flex; align-items:center; flex-wrap:wrap; gap:8px
 }
-.stagePlayback .stageSelection { gap:8px 18px; padding:10px 14px; color:#40577a; font-size:13px }
+.stagePlayback .stageSelection { gap:8px 18px; padding:10px 14px; color:var(--body); font-size:13px }
+.stagePlayback .traceButtons { grid-row:2 }
 .stageSelection .seed { margin:0; font-size:13px }
 .stageSelection .seed input { box-sizing:content-box; padding:6px; font-size:13px }
-.stageSelection>span { margin-left:auto; color:#4f6b92; font-size:12px }
+.stageSelection>span { margin-left:auto; color:var(--secondary); font-size:12px }
 .stagePlayback .stagePair { grid-template-columns:minmax(0,1.04fr) minmax(0,1fr); --stage:clamp(355px,39cqw,480px) }
 .stageFull .stagePlayback .stagePair { --stage:clamp(330px,51dvh,670px) }
-.stagePair .stageModel { height:var(--stage); border-radius:14px; overflow:hidden; background:white; border:1px solid var(--trace-rule) }
+.stagePair .stageModel { height:var(--stage); border-radius:14px; overflow:hidden; background:var(--surface); border:1px solid var(--trace-rule) }
 .stagePair .stageModel .labCanvas { min-height:0 }
 .stagePair .stageReadout { gap:4px; padding:8px 12px }
 .stagePair .stageReadout small { font-size:12px }
@@ -69,10 +72,10 @@
 .stagePair .volZoom { right:9px; bottom:10px }
 .stagePair .volBottom { font-size:12px; bottom:10px; padding:5px 9px; max-width:calc(100% - 88px) }
 .stagePair .volFloat { font-size:12px; top:10px; left:10px }
-.stepHeading { justify-content:space-between; color:#526786; font-size:13px }
+.stepHeading { justify-content:space-between; color:var(--secondary); font-size:13px }
 .stepHeading label { min-width:0; max-width:100% }
 .stepHeading select { max-width:100%; min-width:0; text-overflow:ellipsis; font-weight:600; color:var(--trace-ink) }
-.stageLegend { color:#526786; gap:7px 16px; font-size:12px }
+.stageLegend { color:var(--secondary); gap:7px 16px; font-size:12px }
 .stageLegend i { width:11px; height:11px; background:#ffb134; border-radius:3px }
 .stageLegend span+span i { background:#ed4351; border-radius:50% }
 @container (max-width:680px){
@@ -86,14 +89,23 @@
   .stageViewport .volTop { padding:10px; gap:7px }
   .stageViewport .volChoice button,.stageViewport .volTop .tabs button { padding:7px 8px; font-size:13px }
 }
+@container (max-width:660px) {
+  .stageViewport .volTop { display:grid; grid-template-columns:minmax(0,1fr) auto }
+  .stageViewport .volTop .tabs { display:grid; grid-template-columns:1.15fr 1fr 1.1fr; align-items:stretch }
+  .stageViewport .volChoice { grid-area:2/1/3/-1 }
+}
+@container (max-width:390px) {
+  .stageViewport .volTop .tabs button { font-size:12px; padding:8px 2px; white-space:nowrap }
+  .stageViewport .volTop .tabs svg { display:none }
+}
 .worldFigure {
-  display:flex; flex-direction:column; justify-content:center; align-items:center;
-  padding:18px; border:1px solid #d5e4f9; border-radius:12px; gap:12px;
-  background:linear-gradient(145deg,#f3f8ff,#eaf2ff); text-align:center
+  display:flex; flex-direction:column; align-items:center;
+  padding:18px; border:1px solid var(--border); border-radius:12px; gap:12px;
+  background:linear-gradient(145deg,var(--scene-center),var(--scene-edge)); text-align:center
 }
 .worldFigure svg { width:100%; max-height:310px; border-radius:8px }
-.worldFigure small,.worldControls small { margin:0; line-height:1.5; color:#546784 }
-.worldControls { display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:16px; font-size:15px; min-width:0 }
+.worldFigure small,.worldControls small { margin:0; line-height:1.5; color:var(--secondary) }
+.worldControls { display:flex; flex-direction:column; align-items:stretch; gap:16px; font-size:15px; min-width:0 }
 .worldControls .split { flex-wrap:wrap }
 .worldControls .seed { margin:0; flex-wrap:nowrap; gap:6px; font-size:14px }
 .worldControls .seed input { box-sizing:content-box; padding:6px; font-size:15px }
@@ -106,19 +118,19 @@
 .worldControls .slider { gap:6px }
 .worldControls .slider input { cursor:pointer }
 .worldControls .slider b { min-width:27px }
-.worldControls .limitWarn { color:#93430e }
+.worldControls .limitWarn { color:var(--warning) }
 .worldFigure .mapFrame,.mapRamp { width:min(100%,360px) }
 .mapFrame { position:relative }
 .mapFrame canvas { display:block; width:100%; aspect-ratio:1; border-radius:8px; cursor:crosshair; image-rendering:pixelated }
 .mapMarker { width:15px; height:15px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px #122849,0 2px 6px #0006; transform:translate(-50%,-50%); position:absolute; pointer-events:none }
-.mapRamp,.worldLegend,.worldLegend span { display:flex; gap:7px; align-items:center; font-size:13px; color:#41536d }
+.mapRamp,.worldLegend,.worldLegend span { display:flex; gap:7px; align-items:center; font-size:13px; color:var(--body) }
 .mapRamp i { flex:1; height:10px; border-radius:4px; border:1px solid #0001 }
 .worldLegend { gap:7px 13px; justify-content:center; flex-wrap:wrap }
 .worldLegend i,.blockMenu i,.worldControls .field i { border-radius:3px; width:13px; height:13px; border:1px solid #11245226; flex-shrink:0 }
 .weightBar { display:flex; height:9px; overflow:hidden; border-radius:5px; margin-top:12px }
 .blockMenu { display:grid; gap:6px; grid-template-columns:repeat(3,minmax(0,1fr)) }
 .blockMenu button { border:1px solid var(--border); border-radius:8px; padding:10px; font-size:14px; justify-content:flex-start; gap:6px }
-.blockMenu button[aria-pressed=true] { border-color:#427efa; color:#1354c8; background:var(--soft) }
+.blockMenu button[aria-pressed=true] { border-color:#427efa; color:var(--link); background:var(--soft) }
 @media(max-width:1320px) {
   .stageList.worldList button { gap:7px; font-size:13px; padding:10px 7px }
   .blockMenu { grid-template-columns:repeat(2,minmax(0,1fr)) }
@@ -128,8 +140,8 @@
   .stageList.worldList button { flex-direction:row; align-items:center }
 }
 @media(max-width:810px) {
-  .stageList.worldList { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; overflow:visible }
-  .stageList.worldList button { min-width:0; padding:8px 5px; gap:4px }
+  .stageList.worldList { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+  .stageList.worldList button { padding:8px 5px; gap:4px }
   .worldGrid { grid-template-columns:minmax(0,1fr) }
   .worldGrid.stage3D { gap:0 }
   .stageModel .labCanvas { min-height:clamp(270px,76vw,420px) }
@@ -146,23 +158,22 @@
   .stageGroups small { font-size:12px }
 }
 @media(max-width:460px) {
-  .stageList.worldList { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .worldLesson,.worldFigure { padding:11px }
   .worldFigure small,.worldLegend span { font-size:12px }
 }
 .nativeWorld canvas:first-of-type { filter:drop-shadow(0 13px 10px #22436738) }
 .viewport .weatherLayer { pointer-events:none; z-index:0 }
 .viewport .tools,.viewport .expand,.viewport .segment { z-index:1 }
-.worldPreset { display:flex; align-items:center; left:18px; bottom:18px; background:white; padding:0 0 0 10px; color:#264166; box-shadow:0 2px 6px #19355114 }
+.worldPreset { display:flex; align-items:center; left:18px; bottom:18px; background:var(--surface); padding:0 0 0 10px; color:var(--heading); box-shadow:0 2px 6px #19355114 }
 .worldPreset select { width:auto; padding:7px 31px 7px 1px; border:0; margin:0; font-size:14px; cursor:pointer }
 .worldPreset:focus-within { outline:2px solid #6298ff }
 .worldLinks { position:absolute; top:18px; right:67px; display:flex; gap:8px }
-.worldLinks a { background:white; color:#37567f; border:1px solid #d6e0ef; border-radius:9px; padding:0 12px; height:37px; font-size:14px; font-weight:500; box-shadow:0 2px 5px #1e395715 }
-.worldLinks a:hover { color:var(--blue); border-color:#92baff }
+.worldLinks a { background:var(--surface); color:var(--body); border:1px solid var(--border); border-radius:9px; padding:0 12px; height:37px; font-size:14px; font-weight:500; box-shadow:0 2px 5px #1e395715 }
+.worldLinks a:hover { color:var(--blue); border-color:var(--accent-border) }
 .slotDemo:not([hidden]),.skySliders { display:grid; gap:18px; grid-template-columns:minmax(0,1fr) }
 .skySliders { grid-template-columns:repeat(3,minmax(0,1fr)) }
 .saveReader { max-width:960px; width:100%; margin:auto }
-.saveReader h3 { display:flex; align-items:center; gap:8px; color:#187459 }
+.saveReader h3 { display:flex; align-items:center; gap:8px; color:var(--success) }
 .saveReader .worldGrid>div { min-width:0 }
 .saveReader b { overflow-wrap:anywhere }
 .slotDemo small { line-height:1.55 }
@@ -175,7 +186,7 @@
   .worldLinks a { font-size:12px; height:34px; padding:0 8px; gap:4px }
   .worldPreset { left:12px; bottom:14px }
 }
-@media(max-width:500px) {
+@media(max-width:570px) {
   .worldLinks { left:auto; right:12px }
   .worldLinks a { padding:0 6px }
   .worldLinks svg,.worldPreset svg { display:none }

@@ -9,6 +9,20 @@ export const paints=[
 ]
 // Flat layers keep the depth comparison readable. The two views use the same samples.
 export type Surface={name:string,color:string,depth:number}
+
+export function rgba(point:Surface|null){
+  if(!point)return [0,0,0,0]
+  const rgb=parseInt(point.color.slice(1),16)
+  return [rgb>>16,(rgb>>8)&255,rgb&255,255]
+}
+
+// Offset relative to the start of a linear RGBA8 copy, not a tiled GPU texture.
+export function pixelAddress(pixel:number,aligned:boolean){
+  const x=pixel%columns,y=Math.floor(pixel/columns)
+  const rowBytes=columns*4
+  const pitch=aligned?Math.ceil(rowBytes/256)*256:rowBytes
+  return {x,y,rowBytes,pitch,padding:pitch-rowBytes,offset:y*pitch+x*4}
+}
 function landscape(){
   const scene:Surface[]=Array(columns*rows)
   function rect(x:number,y:number,w:number,h:number,name:string,depth:number,color:string){
@@ -95,19 +109,28 @@ export function bufferFrame(behind:boolean,paint:number,center=50){
   })
 }
 
+export type BufferCount=2|3
+
+// One scene colour target, one depth target and a separate swap chain.
+export function bufferMemory(width:number,height:number,count:BufferCount){
+  const pixels=width*height
+  const color=pixels*4,depth=pixels*4,window=pixels*4*count
+  return {pixels,color,depth,window,total:color+depth+window}
+}
+
 // A frame keeps its slot until the next one is displayed.
-export function windowBuffers(current=1,latest=current){
-  const shown=(current-1)%3
-  const slots=range(3).map(i=>{
-    const frame=current+(i-shown+3)%3
+export function windowBuffers(current=1,latest=current,count:BufferCount=3){
+  const shown=(current-1)%count
+  const slots=range(count).map(i=>{
+    const frame=current+(i-shown+count)%count
     return {name:'ABC'[i],frame:frame<=latest?frame:null}
   })
-  return {current,latest,shown,slots,full:latest-current===2,ready:latest>current}
+  return {current,latest,shown,slots,count,full:latest-current===count-1,ready:latest>current}
 }
 
 export function advanceWindow(state:ReturnType<typeof windowBuffers>,action:'prepare'|'show'|'reset'){
-  const {current,latest,full,ready}=state
-  if(action==='reset')return windowBuffers()
-  if(action==='prepare')return full?state:windowBuffers(current,latest+1)
-  return ready?windowBuffers(current+1,latest):state
+  const {current,latest,full,ready,count}=state
+  if(action==='reset')return windowBuffers(1,1,count)
+  if(action==='prepare')return full?state:windowBuffers(current,latest+1,count)
+  return ready?windowBuffers(current+1,latest,count):state
 }

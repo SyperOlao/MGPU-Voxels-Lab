@@ -1,0 +1,110 @@
+.iw-visual,.iw-keys button,.iw-flow>div,.iw-file,.iw-dialog {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  font-size:14px;
+  text-align:center;
+  gap:12px;
+}
+.sw-stage .iw-visual {padding-block:16px}
+.iw-keys,.iw-flow,.iw-actions,.iw-dialog>b,.iw-row,.iw-dialog label,.iw-cycle,.iw-actions span {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+}
+.iw-keys {width:min(100%,360px)}
+.iw-keys button {
+  flex:1;
+  gap:7px;
+  font-weight:550;
+  min-height:80px;
+  background:var(--surface);
+  color:var(--body);
+  border:1px solid var(--edge);
+  border-radius:11px;
+  box-shadow:0 4px var(--edge);
+}
+.iw-keys button:hover {border-color:#628ee9}
+.iw-keys button[aria-pressed=true] {
+  background:var(--phase);
+  color:white;
+  border-color:var(--phase);
+  box-shadow:0 2px #103d92;
+  transform:translateY(2px);
+}
+.iw-flow {
+  width:min(100%,390px);
+  margin:12px 0 5px;
+  background:var(--surface);
+  padding:18px 5px;
+  border:1px solid var(--edge);
+  border-radius:11px;
+  gap:0;
+}
+.iw-flow>div {flex:1;gap:7px}
+.iw-flow svg,.iw-dialog>b {color:var(--ink)}
+.iw-flow>svg {color:var(--muted)}
+.iw-flow code {font:13px Consolas,monospace;color:var(--secondary)}
+.iw-dialog {
+  width:min(100%,354px);
+  align-items:stretch;
+  background:var(--surface);
+  border:1px solid var(--edge);
+  border-radius:10px;
+  box-shadow:0 6px 12px #16498e0d;
+  overflow:hidden;
+  padding-bottom:15px;
+}
+.iw-dialog>b {justify-content:start;padding:11px 16px;background:var(--soft);font-size:15px;border-bottom:1px solid var(--border)}
+.iw-visual kbd {
+  padding:2px 6px;font:600 13px Consolas,monospace;
+  border:1px solid var(--accent-border);border-bottom-width:2px;border-radius:5px;color:var(--heading);background:var(--surface);
+}
+.iw-dialog label,.iw-row {padding:0 16px;justify-content:space-between}
+.iw-dialog strong,.iw-actions span[role=status]:has(svg) {color:var(--success)}
+.iw-dialog select {min-width:0;max-width:65%;min-height:38px;border:1px solid var(--edge);border-radius:7px;background:var(--surface);padding:2px 6px;color:var(--link)}
+.iw-file {min-height:200px;gap:9px}
+.iw-file svg {color:var(--link)}
+.iw-file b {font-size:18px}
+.iw-file[data-error=true] svg,.iw-file[data-error=true] b {color:var(--error)}
+.iw-actions {flex-wrap:wrap}
+.iw-actions .primary,.iw-actions .secondary {padding:0 12px;gap:6px;min-height:38px}
+.iw-actions .textlink {font-size:14px;min-height:32px}
+.iw-actions span {font-weight:550;gap:5px}
+.iw-cycle svg {width:17px}
+.iw-cycle b {background:var(--surface);border:1px solid var(--border);padding:5px 9px;border-radius:6px;color:var(--ink)}
+.scw-view .iw-target {
+  position:absolute;
+  width:40px;height:40px;
+  transform:translate(-50%,-50%);
+  cursor:crosshair;
+  border-radius:50%;
+}
+.iw-target::before,.iw-target::after {content:"";position:absolute;border-radius:50%;box-shadow:0 0 0 1px #13416e,0 1px 5px #00326b7a}
+.iw-target::before {width:19px;height:19px;border:2px solid white}
+.iw-target::after {width:6px;height:6px;background:white}
+.iw-target:hover::before {background:#1c72e973}
+@media (prefers-reduced-motion:no-preference) {
+  .iw-flow,.iw-file {animation:swEnter .28s ease-out backwards}
+  .iw-target {transition:top .15s ease-out,left .15s ease-out}
+}
+@container (max-width:390px) {
+  .iw-visual,.iw-keys button,.iw-flow>div,.iw-dialog,.iw-actions .textlink {font-size:13px}
+  .iw-keys,.iw-actions,.iw-cycle {gap:6px}
+  .iw-flow code {font-size:11px}
+  .iw-actions .primary,.iw-actions .secondary {padding:0 7px;font-size:12px;gap:4px}
+  .iw-dialog label,.iw-row {padding:0 10px}
+  .iw-visual .iw-actions button>svg {display:none}
+}
+@container (max-width:300px) {
+  .iw-flow>div,.iw-keys button,.iw-visual,.iw-dialog,.iw-actions .primary,.iw-actions .secondary {font-size:12px}
+  .iw-flow code {font-size:10px}
+  .iw-flow>svg {width:14px}
+  .iw-cycle b {padding:5px}
+  .iw-dialog label {flex-wrap:wrap}
+  .iw-dialog select {max-width:100%}
+  .iw-actions .primary,.iw-actions .secondary {padding-inline:6px}
+}

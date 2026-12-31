@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react'
+import {useState} from 'react'
+import {useRouteTab} from './useRouteTab'
 import {RotateCcw} from 'lucide-react'
 import {JobWalk,MaterialWalk,WindowWalk} from './worldWalks'
 import {range} from './model'
@@ -11,6 +12,9 @@ import {atlas,tileSize} from './stageRunner'
 import {SaveLesson} from './saveLesson'
 import {WeatherLesson} from './weatherLesson'
 import {FlowLesson} from './flowLesson'
+import {LodLesson} from './lodLesson'
+import {GenerationLesson} from './generationLesson'
+import {SnowLesson,SurfaceLesson} from './surfaceLesson'
 
 const images=new Map<number,string>()
 function texture(layer:number){
@@ -65,7 +69,8 @@ function Materials() {
 
 function Streaming() {
   const [height,move]=useState(0),[xz,across]=useState(3),[y,vertical]=useState(2)
-  const {active,outer,reserve,requested,center}=chunkWindow(height,xz,y)
+  const [follow,setFollow]=useState(1)
+  const {active,outer,reserve,requested,center}=chunkWindow(height,xz,y,!!follow)
   const width=Math.max(11,Math.min(25,outer.side)),middle=Math.floor(width/2)
   const horizontal=(radius:number)=>Math.round(radius*Math.min(1,middle/(xz+1)))
   return <><div className="worldGrid">
@@ -83,27 +88,29 @@ function Streaming() {
         </g>)}
         <circle cx={middle+.47} cy={4-center+.47} r=".18" fill="white"/>
       </svg>
-      <div className="worldLegend">{['Камера','Окно','Запас'].map((name,i)=><span key={name}>
+      <div className="worldLegend">{['Центр окна','Окно','Запас'].map((name,i)=><span key={name}>
         <i style={{background:['#1246aa','#6599ec','#78d2b6'][i]}}/>{name}</span>)}</div>
       <small>Разрез X/Y · Слева номер слоя{outer.side>width?' · Масштаб по X сжат':''}</small>
     </div>
     <div className="worldControls">
       <div>
+        <Choice names={['Только Window','Камера F9']} value={follow} set={setFollow}/>
         <Slider label="Высота камеры" min={-80} max={95} value={height} set={move}/>
         <Slider label="Радиус X/Z" min={0} max={128} value={xz} set={across}/>
         <Slider label="Радиус Y" min={0} max={4} value={y} set={vertical}/>
       </div>
       <div aria-live="polite">
         <h3>{active.side} × {active.top-active.bottom+1} × {active.side} чанков</h3>
+        <div className="field">Слой камеры<b>{Math.floor(height/16)}</b></div>
         <div className="field">Центральный слой<b>{center}</b></div>
         <div className="field">В окне<b>{active.count}</b></div>
         <div className="field">Мест в запасе<b>{reserve}</b></div>
       </div>
-      <p>Число чанков до обрезки по высоте — {requested.toLocaleString('ru-RU')}. По Y мир ограничен блоками от −64 до 79. За этими границами центр окна остаётся в крайнем слое.</p>
-      <button className="textlink" onClick={()=>{move(0);across(3);vertical(2)}}><RotateCcw size={14}/>Исходное окно</button>
+      <p>Полное окно содержит {requested.toLocaleString('ru-RU')} чанков. По Y мир ограничен блоками от −64 до 79. {follow?'В режиме F9 движок сдвигает центр внутрь мира и сохраняет все запрошенные слои.':'Функция Window обрезает слои за границами мира.'}</p>
+      <button className="textlink" onClick={()=>{move(0);across(3);vertical(2);setFollow(1)}}><RotateCcw size={14}/>Исходное окно</button>
     </div>
   </div>
-  <WindowWalk {...{height,xz,y,move,across,vertical}}/></>
+  <WindowWalk {...{height,xz,y,move,across,vertical}} follow={!!follow}/></>
 }
 
 function Jobs() {
@@ -111,23 +118,20 @@ function Jobs() {
   return <JobWalk {...{step,seek,scenario,change}}/>
 }
 
-const modes=['','/weather','/flow']
-const waterMode=()=>Math.max(0,modes.indexOf(location.hash.slice('#roadmap/world-8'.length)))
+const modes=['','/weather','/flow','/surface','/snow']
 type Props={stage:NonNullable<ReturnType<typeof worldStage>>,seed:number,setSeed:(n:number)=>void}
 export function WorldLesson({stage,seed,setSeed}:Props) {
   const {number,intro,code}=stage
-  const [view,setView]=useState(waterMode)
-  useEffect(()=>{
-    if(number!=='6.5.8')return
-    const sync=()=>setView(waterMode())
-    window.addEventListener('hashchange',sync)
-    return ()=>window.removeEventListener('hashchange',sync)
-  },[number])
+  const [view,setView]=useRouteTab(number==='6.5.8'?'#roadmap/world-8':'',modes)
   return <div className="worldLesson" data-step-view={code?"":undefined}>
     <p>{intro}</p>
-    {number==='6.5.8'&&<Choice names={['Вода и листва','Погода и ветер','Течение воды']} value={view}
-      set={i=>{setView(i);history.replaceState(null,'','#roadmap/world-8'+modes[i])}}/>}
-    {number==='6.5.9'?<SaveLesson seed={seed} setSeed={setSeed}/>:
+    {number==='6.5.8'&&<Choice names={['Вода и листва','Погода и ветер','Течение воды','Водопад и луч','Снежный покров']} value={view}
+      set={setView}/>}
+    {number==='6.5.11'?<GenerationLesson seed={seed} setSeed={setSeed}/>:
+      number==='6.5.10'?<LodLesson seed={seed} setSeed={setSeed}/>:
+      number==='6.5.9'?<SaveLesson seed={seed} setSeed={setSeed}/>:
+      number==='6.5.8'&&view===4?<SnowLesson/>:
+      number==='6.5.8'&&view===3?<SurfaceLesson/>:
       number==='6.5.8'&&view===2?<FlowLesson/>:
       number==='6.5.8'&&view===1?<WeatherLesson seed={seed} setSeed={setSeed}/>:
       !code?<StageLesson stage={stage.build} seed={seed} setSeed={setSeed}/>:

@@ -5,18 +5,31 @@ import {Scene} from './scene'
 import {GreedyRunner} from './greedyRunner'
 import {QueueDetail,HeightDetail,RayDetail} from './labDetails'
 import {LessonView} from './lessonView'
-import {passFrame} from './frameLesson'
+import {FramePipeline,PassExplanation,passes,passFrame} from './frameLesson'
 import {maskPreset} from './traceSteps'
 import {buildVolume,pack} from './volume'
 import {range,trace,nodeHeight,height} from './model'
 type Props={seed:number,setSeed:(n:number)=>void}
-function usePlayback(end:number,initial=0){
- const [step,go]=useState(initial),[playing,start]=useState(false)
+function usePlayback(end:number,initial=0,{fromStart=false,firstNumber=0}={}){
+ const [step,go]=useState(initial),[state,setState]=useState<'idle'|'playing'|'paused'>('idle')
+ const [cycle,restart]=useState(0)
+ const playing=state==='playing'
  const index=Math.min(end,step)
- function jump(i:number){start(false);go(Math.max(0,Math.min(end,i)))}
- const motion=useAutoStep(playing,index,end,1650,()=>go(index+1),()=>start(false))
- const controls=<div className="transport"><button className="icon" title="В начало" aria-label="В начало" onClick={()=>jump(0)}><RotateCcw/></button><button className="icon" title="Назад" aria-label="Назад" disabled={!index} onClick={()=>jump(index-1)}><StepBack/></button><button className="primary" aria-label={playing?'Пауза':'Запуск'} disabled={!end} onClick={()=>{if(index===end)go(0);start(!playing)}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button><button className="icon" aria-label="Шаг" title="Шаг" disabled={index>=end} onClick={()=>jump(index+1)}><StepForward/></button><input type="range" min={0} max={end} aria-label="Шаг алгоритма" value={index} onChange={e=>jump(+e.target.value)}/><b>{index} / {end}</b></div>
- return {index,jump,controls,motion}
+ function jump(i:number){setState('idle');go(Math.max(0,Math.min(end,i)))}
+ function toggle(){
+   if(playing){setState('paused');return}
+   if(fromStart&&state==='idle'){
+     go(0)
+     restart(n=>n+1)
+   }else if(index===end)go(0)
+   setState('playing')
+ }
+ const motion=useAutoStep(playing,index,end,1650,()=>go(index+1),()=>setState('idle'))
+ const controls=<div className="transport"><button className="icon" title="В начало" aria-label="В начало" onClick={()=>jump(0)}><RotateCcw/></button><button className="icon" title="Назад" aria-label="Назад" disabled={!index} onClick={()=>jump(index-1)}><StepBack/></button><button className="primary" aria-label={playing?'Пауза':'Запуск'} disabled={!end} onClick={toggle}>{playing?<Pause size={17}/>:<Play size={17}/>}</button><button className="icon" aria-label="Шаг" title="Шаг" disabled={index>=end} onClick={()=>jump(index+1)}><StepForward/></button>
+   <input type="range" min={firstNumber} max={end+firstNumber} aria-label="Шаг алгоритма" value={index+firstNumber} onChange={e=>jump(+e.target.value-firstNumber)}/>
+   <b>{index+firstNumber} / {end+firstNumber}</b>
+ </div>
+ return {index,jump,controls,motion,cycle}
 }
 function Slider({name,min,max,value,change}:{name:string,min:number,max:number,value:number,change:(v:number)=>void}){
  return <label className="slider"><span>{name}</span><input aria-label={name} type="range" min={min} max={max} value={value} onChange={e=>change(+e.target.value)}/><b>{value}</b></label>
@@ -77,8 +90,8 @@ function Terrain({seed,setSeed}:Props){
  const row0=(nodes[0]*(10-u)+nodes[1]*u)/10,row1=(nodes[2]*(10-u)+nodes[3]*u)/10
  const {index,jump,controls,motion}=usePlayback(3,3)
  return <><Scene seed={seed} setSeed={n=>{setSeed(n);jump(0)}}/><section {...motion} className="card panel"><div className="lab"><div>
- <div className="surface" style={{background:'linear-gradient(140deg, #d6ecff, #bcecdf)'}}>
- {range(100).map(k=>{const a=i*10+k%10,b=j*10+Math.floor(k/10),h=height(a,b,seed);return <button key={k} style={{background:'hsl('+(206-(h-3)*6)+' 63% '+(94-(h-3)*4)+'%)'}} title={'X '+a+', Z '+b} disabled={a< -16||a>15||b< -16||b>15} className={a===x&&b===z?'picked':''} onClick={()=>{X(a);Z(b);jump(0)}}>{h}</button>})}
+ <div className="surface">
+ {range(100).map(k=>{const a=i*10+k%10,b=j*10+Math.floor(k/10),h=height(a,b,seed);return <button key={k} style={{'--level':h-3} as React.CSSProperties} title={'X '+a+', Z '+b} disabled={a< -16||a>15||b< -16||b>15} className={a===x&&b===z?'picked':''} onClick={()=>{X(a);Z(b);jump(0)}}>{h}</button>})}
  {nodes.map((h,k)=><strong key={k} style={{left:k%2*100+'%',top:Math.floor(k/2)*100+'%'}}>{h}</strong>)}</div>{controls}</div>
  <div className="readout"><h2>{['Высоты четырёх узлов','Интерполяция по X','Интерполяция по Z','Заполнение столбца'][index]}</h2><Slider name="X" min={-16} max={15} value={x} change={X}/><Slider name="Z" min={-16} max={15} value={z} change={Z}/>
  {data('Смещение (u, v)',u+', '+v)}{data('Высоты рядов',index>=1?row0+' и '+row1:'—')}{data('До округления',index>=2?((row0*(10-v)+row1*v)/10).toFixed(2):'—')}{data('Height',index>=3?height(x,z,seed):'—')}
@@ -101,12 +114,17 @@ function Ray(){
  {cur.hit&&<div className="flex"><button className="secondary" onClick={()=>mutate(cur.x,cur.y)}>Убрать блок</button><button className="secondary" disabled={cur.prev<0} onClick={()=>mutate(cur.prev%14,Math.floor(cur.prev/14))}>Поставить</button></div>}</div></div><div className="labDetail"><RayDetail {...{path,index,jump}}/></div></div>
 }
 function Render(props:Props){
- const {index,jump,controls,motion}=usePlayback(4)
+ const {index,jump,controls,motion,cycle}=usePlayback(passes.length-1,0,{fromStart:true,firstNumber:1})
  return <div {...motion} style={{display:"contents"}}><div className="card panel">
- <div className="flow passes">{['Тени','Нормали','SSAO','Основной проход','Вывод'].map((name,i)=><button key={i} className={index===i?'on':''} onClick={()=>jump(i)}>{name}<small>{['RecordShadow','RecordNormals','ComputeSsao','RecordMain','RecordOutput'][i]}</small></button>)}</div>
- {controls}</div><Scene {...props} pass={index}/>
- <div className="card panel"><LessonView step={passFrame(index,jump)}/></div>
- <p className="caption">На Canvas глубина зависит от ракурса модели. Для иллюстрации SSAO затемнение оценивается по соседним блокам. Настоящие буферы GPU здесь не считываются.</p></div>
+ <div className="flow passes">{passes.map((name,i)=><button key={i} className={index===i?'on':''} aria-pressed={index===i} onClick={()=>jump(i)}>{name}<small>{['RecordShadow','RecordNormals','ComputeSsao','RecordMain','RecordOutput'][i]}</small></button>)}</div>
+ {controls}
+ <p className="caption">Смена вида · {index===0?'Геометрия':passes[index-1]} → <b>{passes[index]}</b></p>
+ <FramePipeline/>
+ </div><Scene {...props} pass={index}/>
+ <div className="card panel">
+ <PassExplanation pass={index}/>
+ <LessonView key={cycle} step={passFrame(index,jump)}/></div>
+ <p className="caption">На Canvas показана учебная модель. В режиме «Тени» ракурс задаёт вид со стороны света, ближние грани светлее. Цвета нормалей условные, а SSAO оценивается по соседним блокам. Фрагменты кода проходов взяты из версии 603ceb9.</p></div>
 }
 export function Lab({page,...props}:Props&{page:number}){
  return page===5?<EditableSlice/>:page===6?<Chunks/>:page===7?<Terrain {...props}/>:page===8?<Ray/>:<Render {...props}/>

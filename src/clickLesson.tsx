@@ -5,6 +5,7 @@ import {range} from './model'
 import {excerpt} from './traceSteps'
 import {materials,palette} from './volume'
 import {withUnit} from './assembly'
+import {clickReadings} from './architectureReadings'
 
 export const clickTitles=['Пиксель','Луч','Обход DDA','Запись','Соседи']
 const app=10,voxels=4,ray=6,terrain=9,world=3,coord=2
@@ -68,7 +69,7 @@ function Grid({model,label,step=model.path.length-1,after=false,showRay=true}:Gr
         const touched=showRay&&path.slice(0,step+1).some(p=>p.x===x&&p.y===y)
         const selected=target?.x===x&&target.y===y
         return <rect key={x} x={x*14} y={(8-y)*14} width="13.5" height="13.5" rx="1"
-          fill={id?palette[id]:touched?'#b2d8ff':'#e0ebfa'}
+          fill={id?palette[id]:touched?'var(--diagram-highlight)':'var(--diagram-cell)'}
           stroke={selected&&(!showRay||end)?'#047755':cell.x===x&&cell.y===y&&showRay?'#1e59d0':'#fff'}
           strokeWidth={(selected&&(!showRay||end))||(touched&&cell.x===x&&cell.y===y)?1.8:.6}/>
       }))}
@@ -90,7 +91,7 @@ function HitInfo({model,step}:{model:ClickExample,step:number}){
   const axes=!prev?'Старт':cell.x!==prev.x?cell.y!==prev.y?'X и Z':'X':'Z'
   return <Diagram label="Текущая ячейка · XZ">
     <text x="105" y="26">{prev?'Шаг по '+axes:'Старт'}</text>
-    <rect x="24" y="42" width="162" height="61" rx="8" fill={cell.hit?'#ffdab6':'#cce2ff'}/>
+    <rect x="24" y="42" width="162" height="61" rx="8" fill={cell.hit?'var(--warning-bg)':'var(--diagram-highlight)'}/>
     <text x="105" y="67" className="tileLabel">{numberLabel(cell)}</text>
     <text x="105" y="92">{cell.hit?'Камень':'Воздух'}</text>
     <text x="105" y="133" className="smallLabel">Сосед по грани · {cell.prev<0?'нет':numberLabel(prev)}</text>
@@ -104,7 +105,7 @@ function Chunks({model}:{model:ClickExample}){
       const x=i%2-1,z=-Math.floor(i/2)
       const n=address?.queue.findIndex(([a,b])=>x===a&&z===b)??-1
       return <g key={i} transform={'translate('+(36+i%2*70)+' '+(9+Math.floor(i/2)*70)+')'}>
-        <rect width="68" height="68" rx="3" fill={n===0?'#2660c8':n>0?'#b1d6ff':'#dce6f4'}/>
+        <rect width="68" height="68" rx="3" fill={n===0?'#2660c8':n>0?'var(--diagram-highlight)':'var(--diagram-cell)'}/>
         <text x="34" y="40" className={n===0?'lightLabel':'tileLabel'}>{x}, {z}</text>
       </g>
     })}
@@ -117,13 +118,13 @@ function Queue({queue}:{queue:number[][]}){
   return <Diagram label="Очередь dirty">
     {!queue.length&&<text x="105" y="81">Пусто</text>}
     {queue.map(([x,z],i)=><g key={i} transform={'translate(30 '+(77-queue.length*22+i*44)+')'}>
-      <rect width="150" height="37" rx="6" fill={i?'#b1d6ff':'#2660c8'}/>
+      <rect width="150" height="37" rx="6" fill={i?'var(--diagram-highlight)':'#2660c8'}/>
       <text x="75" y="24" className={i?'tileLabel':'lightLabel'}>({x}, 0, {z})</text>
     </g>)}
   </Diagram>
 }
 
-export function ClickLesson({index,go}:LessonProps){
+export function ClickLesson({index,go,extended}:LessonProps){
   const [pixel,setPixel]=useState(1),[place,setPlace]=useState(false),[material,select]=useState(1)
   const [cursor,seek]=useState<number|null>(null)
   const model=clickExample(pixel,place,material)
@@ -224,5 +225,5 @@ export function ClickLesson({index,go}:LessonProps){
       ]:[targetCode,hitCode]
     }
   ]
-  return <LessonView step={steps[index]} go={go}/>
+  return <LessonView step={steps[index]} go={go} insight={extended?clickReadings(model,pixel,place,step)[index]:undefined}/>
 }

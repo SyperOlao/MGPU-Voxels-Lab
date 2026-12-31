@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {Choices,Diagram,LessonView,type LessonFrame,type LessonProps} from './lessonView'
 import {launchExample} from './lessonModels'
+import {launchReadings} from './architectureReadings'
 import {range} from './model'
 import {excerpt} from './traceSteps'
 
@@ -14,7 +15,7 @@ function Sequence({label,items,selected}:{label:string,items:string[],selected:n
     {items.map((item,i)=>{
       const h=140/items.length
       return <g key={item} data-order={i/Math.max(1,items.length-1)} transform={'translate(11 '+(7+h*i)+')'}>
-        <rect width="188" height={h-6} rx="6" fill={i===selected?'#2263d8':'#dae8fb'}/>
+        <rect width="188" height={h-6} rx="6" fill={i===selected?'#2263d8':'var(--diagram-cell)'}/>
         <text x="94" y={h/2+2} className={i===selected?'lightLabel':''}>{item}</text>
       </g>
     })}
@@ -70,11 +71,12 @@ function MeshPublication({phase}:{phase:number}){
   </Diagram>
 }
 
-export function LaunchLesson({index,go}:LessonProps){
+export function LaunchLesson({index,go,extended}:LessonProps){
   const [gpu,setGpu]=useState(false),[culling,setCulling]=useState(false)
   const [benchmark,setBenchmark]=useState(0),[focus,select]=useState(3)
   const [windowState,changeWindow]=useState(0),[phase,seek]=useState(0)
-  const {args,radius,count,mode,mesher,canRender,prepared}=launchExample(gpu,culling,benchmark,windowState)
+  const launch=launchExample(gpu,culling,benchmark,windowState)
+  const {args,radius,count,mode,mesher,canRender,prepared}=launch
   const options=<><Choices label="Устройство" options={['CPU','GPU']} value={+gpu} set={n=>setGpu(!!n)}/>
     <Choices label="Алгоритм" options={['Greedy','Culling']} value={+culling} set={n=>setCulling(!!n)}/></>
   const windowControl=<Choices label="Условия кадра" options={windowOptions} value={windowState} set={changeWindow}/>
@@ -90,9 +92,9 @@ export function LaunchLesson({index,go}:LessonProps){
       figures:<><Diagram label="Командная строка">
         <rect x="4" y="9" width="202" height="136" rx="8" fill="#182c4a"/>
         <path d="M14 24l7 6 -7 6M26 36H38" stroke="#87dccc" strokeWidth="2" fill="none"/>
-        <text x="105" y="58" className="lightLabel">MGPU-Voxels.exe</text>
+        <text x="105" y="58" className="console-command">MGPU-Voxels.exe</text>
         {(args.length?args:['без параметров']).map((arg,i)=>
-          <text key={arg} x="105" y={82+i*24} className="lightLabel smallLabel">{arg}</text>)}
+          <text key={arg} x="105" y={82+i*24} className={args.length?'console-option smallLabel':'lightLabel smallLabel'}>{arg}</text>)}
       </Diagram><Sequence label="Путь запуска" items={['WinMain','SampleApp','Initialize','Run']} selected={0}/></>,
       controls:options,
       result:'Режим — '+mesher+'. '+(gpu?'Флаг --gpu переносит сборку на видеокарту.':'Без --gpu поверхность строят потоки CPU.')+' '+(culling?'Добавляется --culling.':'Greedy выбран по умолчанию.'),
@@ -177,5 +179,5 @@ export function LaunchLesson({index,go}:LessonProps){
       ]
     }
   ]
-  return <LessonView step={steps[index]} go={go}/>
+  return <LessonView step={steps[index]} go={go} insight={extended?launchReadings(launch,focus,phase)[index]:undefined}/>
 }

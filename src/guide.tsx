@@ -1,8 +1,9 @@
 import {useState} from 'react'
-import {Activity,Boxes,ArrowRight,Workflow,Network} from 'lucide-react'
+import {Boxes,ArrowRight,Workflow,Network} from 'lucide-react'
 import {repo,sha} from './content'
+import {ConsoleBlock} from './codeHighlight'
 import {range} from './model'
-import {SourceLink} from './volumeView'
+import {Profile,useProfilePlayer} from './profile'
 import {LaunchLesson,launchTitles} from './launchLesson'
 import {ClickLesson,clickTitles} from './clickLesson'
 import {GpuLesson} from './gpuLesson'
@@ -14,52 +15,75 @@ import {FrameLesson,frameTitles} from './frameLesson'
 import {PaletteLesson,paletteTitles} from './paletteLesson'
 import {StreamLesson,streamTitles,useStream} from './streamLesson'
 import {ProfileLesson,profileTitles} from './profileLesson'
-import captures from './captures.json'
-const names=['Запуск','Клик по блоку','Меш на CPU','Меш на GPU','Кадр DX12','Стриминг','Палитра','Профайлер']
-const modules=['SampleApp','Raycast','MeshScheduler','GpuMesher','VoxelRenderer','TerrainStream','VoxelChunk','Profiler']
-const tourPaths=['launch','click','cpu','gpu','frame','stream','palette','profile']
+import {shortcuts,tours} from './architectureModel'
+import {Choices} from './lessonView'
+
 const tourSteps=(merge:boolean)=>[launchTitles,clickTitles,cpuTitles(merge),gpuLabels(merge),frameTitles,streamTitles,paletteTitles,profileTitles]
 export function tourTarget(path:string){
  const [section,position='1',extra]=path.split('/')
- const route=tourPaths.indexOf(section),step=Number(position)-1
+ const route=tours.findIndex(t=>t.id===section),step=Number(position)-1
  if(extra!==undefined||route<0||!Number.isInteger(step)||step<0||step>=tourSteps(true)[route].length)return
  return {route,step}
 }
-type TourProps={start?:number,path?:string,backToMap?:string,compact?:boolean,merge?:boolean,scenario?:ReturnType<typeof useCpuScenario>,go:(page:number)=>void}
-export function Tour({start=0,path,backToMap,compact=false,merge=true,go,scenario}:TourProps){
- const [{route,step:i},select]=useState(()=>tourTarget(path??'')??{route:start,step:0})
- const seek=(step:number,lesson=route)=>{
-   select({route:lesson,step})
-   if(path!==undefined)history.replaceState(null,'','#architecture/'+tourPaths[lesson]+'/'+(step+1))
+
+export const tourSearch=tourSteps(true).flatMap((steps,i)=>steps.map((label,j)=>({
+ title:tours[i].title+' · '+label, terms:tours[i].module+' '+label,path:tours[i].path+'/'+(j+1)
+})))
+
+type TourProps={start?:number,path?:string,onPath?:(path:string)=>void,compact?:boolean,merge?:boolean,scenario?:ReturnType<typeof useCpuScenario>,go:(page:number)=>void}
+export function Tour({start=0,path,onPath,compact=false,merge:initialMerge=true,go,scenario}:TourProps){
+ const [local,select]=useState({route:start,step:0})
+ const {route,step:i}=tourTarget(path??'')??local
+ const [combine,setCombine]=useState(initialMerge)
+ const merge=onPath?combine:initialMerge
+ const props={index:i,go,extended:!!onPath}
+ const seek=(step:number)=>{
+   if(!onPath){select({route,step});return}
+   const target=tours[route].id+'/'+(step+1)
+   history.replaceState(null,'','#architecture/'+target)
+   onPath(target)
  }
- const open=(v:number)=>seek(0,v)
- const stream=useStream(),[k,K]=useState(30)
+ const open=(v:number)=>{
+   if(!onPath)select({route:v,step:0})
+   else if(v===route)seek(0)
+   else location.hash=tours[v].path
+ }
+ const stream=useStream(),player=useProfilePlayer()
  const steps=tourSteps(merge)[route]
  const view=[
-   <LaunchLesson index={i} go={go}/>,
-   <ClickLesson index={i} go={go}/>,
-   <CpuLesson index={i} go={go} merge={merge} scenario={scenario}/>,
-   <GpuLesson index={i} merge={merge}/>,
-   <FrameLesson index={i} go={go}/>,
-   <StreamLesson index={i} go={go} state={stream}/>,
-   <PaletteLesson index={i} go={go}/>,
-   <ProfileLesson index={i} go={go} k={k} K={K}/>
+   <LaunchLesson {...props}/>,
+   <ClickLesson {...props}/>,
+   <CpuLesson {...props} merge={merge} scenario={scenario}/>,
+   <GpuLesson {...props} merge={merge}/>,
+   <FrameLesson {...props}/>,
+   <StreamLesson {...props} state={stream}/>,
+   <PaletteLesson {...props}/>,
+   <ProfileLesson {...props} k={player.k} K={player.seek}/>
  ][route]
  const next=[[1,5],[2,3],[4],[4],[7],[6,2,3],[2,3],[0]][route]
+ const map=<>
+   <div className="mapFlow">{[[0],[1,5,6],[2,3],[4],[7]].map((col,j)=><div key={j}>{col.map(v=>
+     <button key={v} aria-pressed={v===route} onClick={()=>open(v)}>{tours[v].title}<small>{tours[v].module}</small></button>
+   )}</div>)}</div>
+   <p>Разборы относятся к <a className="textlink" target="_blank" rel="noreferrer" href={repo+'/commit/'+sha}>этапу 6 · {sha.slice(0,7)}</a>. На общей схеме проекта видны также сохранения, генерация мира и подгрузка по трём осям.</p>
+   <a href="#project-map" className="textlink"><Network size={16}/>Схема проекта<ArrowRight size={15}/></a>
+ </>
  return <>
  {compact&&route===5&&<Stream state={stream}/>}
- {compact&&route===7&&<Profile k={k} K={K}/>}
+ {compact&&route===7&&<Profile player={player}/>}
  <div className="tour">
- {!compact&&<section className="card panel mapCard"><div className="split"><h2><Workflow/>От запуска до кадра</h2><a className="textlink" target="_blank" rel="noreferrer" href={repo+'/commit/'+sha}>fc4edda</a></div>
- <div className="mapFlow">{[[0],[1,5,6],[2,3],[4],[7]].map((col,j)=><div key={j}>{col.map(v=><button key={v} aria-pressed={v===route} onClick={()=>open(v)}>{names[v]}<small>{modules[v]}</small></button>)}</div>)}</div>
- <p>Здесь разобран этап 6. На общей схеме показан запуск с сохранениями, генерацией мира и подгрузкой по трём осям.</p>
- <a href={backToMap||'#project-map'} className="textlink"><Network size={16}/>{backToMap?'Вернуться к схеме проекта':'Схема проекта'}<ArrowRight size={15}/></a></section>}
- <section className="card panel tourBody"><div className="split"><h2>{names[route]} · {i+1} из {steps.length}</h2><div className="runControls"><button className="nextStep" disabled={!i} onClick={()=>seek(i-1)}>Назад</button><button className="nextStep" disabled={i===steps.length-1} onClick={()=>seek(i+1)}>Шаг <ArrowRight size={14}/></button></div></div>
+ {!compact&&!onPath&&<section className="card panel mapCard"><h2><Workflow/>От запуска до кадра</h2>{map}</section>}
+ <section className="card panel tourBody"><div className="split"><h2>{tours[route].title} · {i+1} из {steps.length}</h2><div className="runControls"><button className="nextStep" disabled={!i} onClick={()=>seek(i-1)}>Назад</button><button className="nextStep" disabled={i===steps.length-1} onClick={()=>seek(i+1)}>Шаг <ArrowRight size={14}/></button></div></div>
+ {onPath&&(route===2||route===3)&&<div className="arch-mode">
+   <span>Алгоритм сборки</span>
+   <Choices label="Алгоритм сборки" options={[route===2?'Greedy':'Merge','Culling']} value={merge?0:1} set={n=>setCombine(n===0)}/>
+ </div>}
  <div className="nodeStrip">{steps.map((t,k)=><button key={k} aria-pressed={i===k} onClick={()=>seek(k)}>{k+1}. {t}</button>)}</div>
  {view}
- {!compact&&<div className="continuation">Дальше {next.map(v=><button key={v} className="secondary" onClick={()=>open(v)}>{names[v]} <ArrowRight size={16}/></button>)}</div>}
+ {!compact&&!onPath&&<div className="continuation">Дальше {next.map(v=><button key={v} className="secondary" onClick={()=>open(v)}>{tours[v].title} <ArrowRight size={16}/></button>)}</div>}
  </section>
- {!compact&&<section className="card panel"><h2>Управление в приложении · генератор 5</h2><div className="keys">{[['ЛКМ / СКМ','Убрать / поставить блок'],['B / 1–9','Выбор материала'],['F1','Мир, дальность, погода и слот'],['Ctrl + клик','Выбор сквозь воду'],['F12','Сохранить мир / повторить запись'],['M','Карты рельефа и климата'],['Ctrl+F8','Сброс правок мира'],['G','Сборка на CPU или GPU'],['F2 / F3','Вид отладки / сетка'],['F4','Greedy или Culling'],['F5 / F6','Полный / случайный мир'],['F7 / F8','Шахматный мир / рельеф'],['F9','Подгрузка чанков'],['F10 / F11','Запись / панель профайлера']].map(([key,l])=><div key={key}><kbd>{key}</kbd>{l}</div>)}</div></section>}
+ {onPath&&<details className="card arch-map"><summary>От запуска до кадра · схема модулей этапа 6</summary>{map}</details>}
+ {!compact&&!onPath&&<section className="card panel"><h2>Управление в приложении · генератор 5</h2><div className="keys">{shortcuts.map(([,key,l])=><div key={key}><kbd>{key}</kbd>{l}</div>)}</div></section>}
  </div></>
 }
 
@@ -89,28 +113,6 @@ function Stream({state}:{state:ReturnType<typeof useStream>}){
  <p>{edit?outside?'Чанк (0, 0, 0) выгружен. В edits_ осталась запись. Верни камеру к началу, чтобы восстановить блок.':'Красная точка отмечает правку в (0, 0, 0). Сдвинь камеру минимум на четыре чанка по любой оси.':'Без правок выгруженный чанк восстанавливается из seed.'}</p>
  </div></div></div>
 }
-type Metric='frame_ms'|'gpu_total_ms'|'dirty_after'|'main_chunks'|'upload_bytes'|'gpu_ssao_blur_ms'|'main_quads'
-const metrics:Record<Metric,string>={frame_ms:'Кадр, мс',gpu_total_ms:'GPU, мс',dirty_after:'Очередь dirty',main_chunks:'Чанки в кадре',upload_bytes:'Загрузка, Б',gpu_ssao_blur_ms:'SSAO, мс',main_quads:'Quads в кадре'}
-function Profile({k,K}:{k:number,K:(n:number)=>void}){
- const [metric,set]=useState<Metric>('frame_ms')
- const max=Math.max(...captures.flatMap(rows=>rows.map(r=>r[metric])),1),colors=['#2563eb','#0eaa84'],names=['CPU Greedy','GPU Merge']
- const X=(i:number)=>40+i*700/119,Y=(v:number)=>190-164*v/max
- const num=(v:number)=>v.toLocaleString('ru-RU',{maximumFractionDigits:3})
- return <section className="card panel profiler"><div className="split"><h2><Activity/>Профиль подгрузки</h2><select aria-label="Метрика" value={metric} onChange={e=>set(e.target.value as Metric)}>{Object.entries(metrics).map(([v,s])=><option key={v} value={v}>{s}</option>)}</select></div>
- <p>Две записи 1920 × 1080 из репозитория. Синхронизация по нажатию F9, 30 кадров до и 90 начиная с переключения. Выбери точку на графике или перемести ползунок.</p>
- <svg viewBox="0 0 760 220" role="img" aria-label="Сравнение CPU Greedy и GPU Merge по кадрам" onClick={ev=>{let b=ev.currentTarget.getBoundingClientRect();K(Math.max(0,Math.min(119,Math.round(((ev.clientX-b.left)/b.width*760-40)*119/700))))}}>
- {range(5).map(i=><g key={i}><path d={'M40 '+Y(max*i/4)+'H740'} stroke="#dce6f3"/><text x="34" y={Y(max*i/4)+4} textAnchor="end" fontSize="12" fill="#5b7598">{max<1000?Number((max*i/4).toFixed(1)):Math.round(max*i/4000)+'k'}</text></g>)}
- <path d={'M'+X(30)+' 15V190'} stroke="#e09124" strokeDasharray="4 3"/><text x={X(30)+5} y="14" fontSize="13" fill="#a66412">F9</text>
- <path d={'M'+X(k)+' 15V190'} stroke="#344665"/>
- {captures.map((rs,i)=><g key={i}><polyline fill="none" stroke={colors[i]} strokeWidth="2.3" points={rs.map((r,j)=>X(j)+','+Y(r[metric])).join(' ')}/><circle cx={X(k)} cy={Y(rs[k][metric])} r="5" stroke="white" fill={colors[i]}/></g>)}
- {[0,15,30,45,60,75,90,105,119].map(i=><text x={X(i)} y="211" key={i} fontSize="13" fill="#5b7598" textAnchor="middle">{i-30}</text>)}</svg>
- <label className="axis">Кадр от F9<input type="range" min={0} max={119} value={k} onChange={ev=>K(+ev.target.value)}/><b>{k-30}</b><button className="secondary" onClick={()=>K(30)}>F9</button></label>
- <div className="samplePair">{captures.map((rs,i)=>{const r=rs[k];return <div key={i}><div className="split"><b style={{color:colors[i]}}>{names[i]}</b><strong>{num(r[metric])}</strong></div><p>Кадр {r.frame} · в мире {r.resident_chunks} · в кадре {r.main_chunks}<br/>Назначено {r.scheduled} · dirty {r.dirty_after} · опубликовано {r.uploads_published}</p><SourceLink file={'analysis/sample-'+(i?'gpu':'cpu')+'.csv'} lines={String(k+2)}/></div>})}</div>
- <p>{metric==='frame_ms'?'frame_ms измеряет интервал между возвратами Present.':metric==='gpu_total_ms'?'gpu_total_ms складывает шесть интервалов графической очереди.':'Обе кривые используют одинаковую шкалу.'} Это примеры одного переключения в каждом режиме. Для оценки производительности на своей машине сравни несколько одинаковых прогонов.</p>
- <details><summary>Как повторить замер и запустить тесты</summary><p>Запусти Release рядом с Data и Shaders. F11 показывает панель, F10 включает и завершает запись. CSV сохраняется в %LOCALAPPDATA%\MGPU-Voxels\Profiles или в MGPU_PROFILE_DIR. Анализ записей доступен в <a className="textlink" href={repo+'/blob/'+sha+'/MGPU-Voxels/analysis/Profiler.ipynb'} target="_blank" rel="noreferrer">Profiler.ipynb</a>.</p><p>Для отдельного бенчмарка запусти из каталога сборки один из вариантов. После каждого запуска перенеси voxel-benchmark.csv, чтобы следующий прогон его не заменил.</p><pre className="cmd">MGPU-Voxels.exe --benchmark-large{'\n'}MGPU-Voxels.exe --benchmark-large --gpu{'\n'}MGPU-Voxels.exe --benchmark-large --culling{'\n'}MGPU-Voxels.exe --benchmark-large --gpu --culling</pre><SourceLink file="tests/CompareMeshing.ps1" lines="1-L12" label="Скрипт сравнения режимов"/></details>
- </section>
-}
-
 export function Compute({go}:{go:(n:number)=>void}){
  const [gpu,set]=useState(false),[merge,toggle]=useState(true)
  const scenario=useCpuScenario(12,1)
@@ -127,6 +129,6 @@ export function Compute({go}:{go:(n:number)=>void}){
  <p>{!gpu&&busy>0?'Уже занято мест — '+busy+'. ':''}В первый кадр можно назначить {scheduled} из {count}. Для назначения всей очереди потребуется как минимум {withUnit(1+Math.ceil((count-scheduled)/4),'кадр','кадра','кадров')}. Реальное время зависит от выполнения и публикации.</p>
  {!gpu&&<><label className="gridOpt"><input type="checkbox" checked={timing===1} onChange={ev=>edit(ev.target.checked?1:0)}/>Изменить чанк, пока поток строит меш</label>
  <code className="cmd">Job.rev = 7 · World.rev = {timing===1?8:7} · {['передать в QueueMesh','stale, отбросить результат','передать в QueueMesh, правка при загрузке'][timing]}</code></>}
- <code className="cmd">MGPU-Voxels.exe{gpu?' --gpu':''}{merge?'':' --culling'}</code>
+ <ConsoleBlock code={'MGPU-Voxels.exe'+(gpu?' --gpu':'')+(merge?'':' --culling')}/>
  </section><Tour key={+gpu} compact start={gpu?3:2} merge={merge} go={go} scenario={scenario}/></>
 }

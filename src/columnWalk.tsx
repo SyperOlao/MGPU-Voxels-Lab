@@ -27,7 +27,7 @@ function Weights({cell}:{cell:Cell}){
     {cell.weights.map((v,i)=><g key={i} transform={'translate(9 '+(2+i*38)+')'}>
       <text x="74" y="14" className="smallLabel">{i===3?'Горы':biomes[i]}</text>
       <text x="173" y="14" className="smallLabel">{v}</text>
-      <rect y="20" width="192" height="11" rx="4" fill="#dbe7f6"/>
+      <rect y="20" width="192" height="11" rx="4" fill="var(--track)"/>
       <rect y="20" width={192*v/255} height="11" rx="4" fill={biomeColors[i]}/>
     </g>)}
   </Diagram>
@@ -38,7 +38,7 @@ function Climate({cell,i}:{cell:Cell,i:number}){
     {[cell.temperature,cell.humidity,cell.slope].map((v,n)=><g key={n} transform={'translate(12 '+(6+n*49)+')'}>
       <text x="70" y="15" className={i===n+1?'gpuBlue':''}>{['Температура','Влажность','Уклон'][n]}</text>
       <text x="169" y="15">{v}</text>
-      <rect width="186" height="13" y="23" rx="3" fill="#dbe7f6"/>
+      <rect width="186" height="13" y="23" rx="3" fill="var(--track)"/>
       <rect width={186*v/255} height="13" y="23" rx="3" fill={['#e68636','#2b92db','#58aa82'][n]}/>
     </g>)}
   </Diagram>
@@ -47,7 +47,7 @@ function Climate({cell,i}:{cell:Cell,i:number}){
 function Band({amplitude}:{amplitude:number}){
   const half=amplitude*62/72
   return <Diagram label="Высота мира">
-    <rect x="26" y="12" width="76" height="124" fill="#dae7fa" rx="5"/>
+    <rect x="26" y="12" width="76" height="124" fill="var(--track)" rx="5"/>
     <rect x="26" y={74-half} width="76" height={Math.max(1,2*half)} fill="#64c8a9"/>
     <path d="M15 74H113" stroke="#2464d9" strokeWidth="2"/>
     <text x="151" y="22">Y = 79</text>

@@ -1,4 +1,5 @@
-import {bufferFrame,columns,type Surface} from './bufferModel'
+import {bufferFrame,columns} from './bufferModel'
+export {rgba} from './bufferModel'
 
 export type Layout={mode:'objects',sendDepth:boolean}|{mode:'screen',share:number}
 export const carriesDepth=(layout:Layout)=>layout.mode==='objects'&&layout.sendDepth
@@ -22,12 +23,6 @@ export function exchange(layout:Layout,behind:boolean){
   return {first,second,result,errors,cut,sendDepth}
 }
 export type Exchange=ReturnType<typeof exchange>
-
-export function rgba(point:Surface|null){
-  if(!point)return [0,0,0,0]
-  const rgb=parseInt(point.color.slice(1),16)
-  return [rgb>>16,(rgb>>8)&255,rgb&255,255]
-}
 
 export function transferSize(layout:Layout,width:number,height:number){
   const sentWidth=layout.mode==='screen'?Math.round(width*layout.share/100):width

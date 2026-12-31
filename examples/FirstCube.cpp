@@ -1,0 +1,341 @@
+// Сборка в x64 Native Tools Command Prompt for VS
+// cl /EHsc /std:c++17 /utf-8 FirstCube.cpp user32.lib dxgi.lib d3d12.lib d3dcompiler.lib
+#include <windows.h>
+#include <d3d12.h>
+#include <dxgi1_4.h>
+#include <wrl/client.h>
+#include <cstdio>
+#include <d3dcompiler.h>
+#include <cstring>
+#include <DirectXMath.h>
+#include <chrono>
+
+using Microsoft::WRL::ComPtr;
+
+void Check(HRESULT hr) {
+    if (FAILED(hr)) throw hr;
+}
+
+// Одно окно. Обработчик сохраняет ввод, рендерер читает его в главном цикле.
+bool warm = false, minimized = false, resizePending = false;
+
+LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
+    switch (message) {
+    case WM_LBUTTONDOWN:
+        warm = !warm;
+        return 0;
+    case WM_SIZE:
+        minimized = wp == SIZE_MINIMIZED || LOWORD(lp) == 0 || HIWORD(lp) == 0;
+        resizePending = !minimized;
+        return 0;
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, message, wp, lp);
+}
+
+struct Renderer {
+    static constexpr UINT count = 2;
+    ComPtr<ID3D12Device> device;
+    ComPtr<ID3D12CommandQueue> queue;
+    ComPtr<IDXGISwapChain3> swap;
+    ComPtr<ID3D12DescriptorHeap> heap;
+    ComPtr<ID3D12Resource> buffers[count];
+    D3D12_CPU_DESCRIPTOR_HANDLE rtv[count]{};
+    ComPtr<ID3D12CommandAllocator> allocator;
+    ComPtr<ID3D12GraphicsCommandList> list;
+    ComPtr<ID3D12Fence> fence;
+    UINT64 serial = 0;
+
+    struct Vertex { float position[3]; float color[3]; };
+    ComPtr<ID3D12RootSignature> root;
+    ComPtr<ID3D12PipelineState> pso;
+    ComPtr<ID3D12Resource> vertices;
+    D3D12_VERTEX_BUFFER_VIEW vb{};
+    ComPtr<ID3D12Resource> indices;
+    D3D12_INDEX_BUFFER_VIEW ib{};
+    ComPtr<ID3D12DescriptorHeap> depthHeap;
+    ComPtr<ID3D12Resource> depth;
+    D3D12_CPU_DESCRIPTOR_HANDLE dsv{};
+    using Clock = std::chrono::steady_clock;
+    const Clock::time_point start = Clock::now();
+
+    // Для учебной сцены оставляем небольшие статические данные в UPLOAD.
+    void Upload(const void* data, UINT bytes, ComPtr<ID3D12Resource>& buffer) {
+        D3D12_HEAP_PROPERTIES memory{};
+        memory.Type = D3D12_HEAP_TYPE_UPLOAD;
+        D3D12_RESOURCE_DESC desc{};
+        desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+        desc.Width = bytes;
+        desc.Height = desc.DepthOrArraySize = desc.MipLevels = 1;
+        desc.SampleDesc.Count = 1;
+        desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+        Check(device->CreateCommittedResource(&memory, D3D12_HEAP_FLAG_NONE, &desc,
+            D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&buffer)));
+        D3D12_RANGE noRead{0, 0};
+        void* dst;
+        Check(buffer->Map(0, &noRead, &dst));
+        std::memcpy(dst, data, bytes);
+        buffer->Unmap(0, nullptr);
+    }
+
+    void CreateGeometry() {
+        const Vertex points[] = {
+            {{-1,-1,-1}, {1.00f,0.24f,0.35f}},
+            {{-1, 1,-1}, {1.00f,0.84f,0.26f}},
+            {{ 1, 1,-1}, {1.00f,0.50f,0.13f}},
+            {{ 1,-1,-1}, {0.94f,0.13f,0.44f}},
+            {{-1,-1, 1}, {0.31f,0.20f,0.83f}},
+            {{-1, 1, 1}, {0.31f,1.00f,0.81f}},
+            {{ 1, 1, 1}, {0.13f,0.93f,1.00f}},
+            {{ 1,-1, 1}, {0.32f,0.19f,0.97f}}
+        };
+        Upload(points, sizeof(points), vertices);
+        vb = {vertices->GetGPUVirtualAddress(), sizeof(points), sizeof(Vertex)};
+
+        const UINT16 order[] = {
+            0,1,2, 0,2,3, // спереди
+            7,6,5, 7,5,4, // сзади
+            1,5,6, 1,6,2, // сверху
+            4,0,3, 4,3,7, // снизу
+            4,5,1, 4,1,0, // слева
+            3,2,6, 3,6,7  // справа
+        };
+        Upload(order, sizeof(order), indices);
+        ib = {indices->GetGPUVirtualAddress(), sizeof(order), DXGI_FORMAT_R16_UINT};
+    }
+
+    void CreatePipeline() {
+        const char shader[] = R"(
+cbuffer Transform : register(b0) { row_major float4x4 mvp; };
+struct Pixel { float4 pos : SV_Position; float3 color : COLOR; };
+Pixel VS(float3 pos : POSITION, float3 color : COLOR) {
+    Pixel output;
+    output.pos = mul(float4(pos, 1), mvp);
+    output.color = color;
+    return output;
+}
+float4 PS(Pixel input, uint id : SV_PrimitiveID) : SV_Target {
+    float shade = id / 2 < 2 ? 0.90 : (id / 2 < 4 ? 1.00 : 0.62);
+    return float4(input.color * shade, 1);
+}
+)";
+        auto compile = [&](const char* entry, const char* profile) {
+            ComPtr<ID3DBlob> code, errors;
+            HRESULT hr = D3DCompile(shader, sizeof(shader)-1, nullptr, nullptr, nullptr,
+                entry, profile, 0, 0, &code, &errors);
+            if (errors) OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
+            Check(hr);
+            return code;
+        };
+        auto vs = compile("VS", "vs_5_0");
+        auto ps = compile("PS", "ps_5_0");
+
+        D3D12_ROOT_SIGNATURE_DESC layout{};
+        layout.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+        D3D12_ROOT_PARAMETER transform{};
+        transform.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+        transform.Constants = {0, 0, 16};
+        transform.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+        layout.NumParameters = 1;
+        layout.pParameters = &transform;
+        ComPtr<ID3DBlob> signature;
+        Check(D3D12SerializeRootSignature(&layout, D3D_ROOT_SIGNATURE_VERSION_1, &signature, nullptr));
+        Check(device->CreateRootSignature(0, signature->GetBufferPointer(),
+            signature->GetBufferSize(), IID_PPV_ARGS(&root)));
+
+        const D3D12_INPUT_ELEMENT_DESC attributes[] = {
+            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+            {"COLOR", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
+        };
+        D3D12_GRAPHICS_PIPELINE_STATE_DESC p{};
+        p.pRootSignature = root.Get();
+        p.VS = {vs->GetBufferPointer(), vs->GetBufferSize()};
+        p.PS = {ps->GetBufferPointer(), ps->GetBufferSize()};
+        p.InputLayout = {attributes, 2};
+        p.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+        p.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
+        p.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+        p.RasterizerState.DepthClipEnable = TRUE;
+        p.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+        p.SampleMask = UINT_MAX;
+        p.SampleDesc.Count = 1;
+        p.NumRenderTargets = 1;
+        p.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+        p.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+        p.DepthStencilState.DepthEnable = TRUE;
+        p.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+        p.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS;
+        Check(device->CreateGraphicsPipelineState(&p, IID_PPV_ARGS(&pso)));
+    }
+
+    explicit Renderer(HWND hwnd) {
+        Check(D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&device)));
+        D3D12_COMMAND_QUEUE_DESC q{};
+        q.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+        Check(device->CreateCommandQueue(&q, IID_PPV_ARGS(&queue)));
+
+        // DXGI связывает очередь с окном. Нулевые Width и Height берутся из окна.
+        ComPtr<IDXGIFactory4> factory;
+        Check(CreateDXGIFactory2(0, IID_PPV_ARGS(&factory)));
+        DXGI_SWAP_CHAIN_DESC1 desc{};
+        desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+        desc.SampleDesc.Count = 1;
+        desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+        desc.BufferCount = count;
+        desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+        ComPtr<IDXGISwapChain1> chain;
+        Check(factory->CreateSwapChainForHwnd(queue.Get(), hwnd, &desc, nullptr, nullptr, &chain));
+        Check(chain.As(&swap));
+        Check(factory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER));
+
+        D3D12_DESCRIPTOR_HEAP_DESC h{};
+        h.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+        h.NumDescriptors = count;
+        Check(device->CreateDescriptorHeap(&h, IID_PPV_ARGS(&heap)));
+        h.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+        h.NumDescriptors = 1;
+        Check(device->CreateDescriptorHeap(&h, IID_PPV_ARGS(&depthHeap)));
+        dsv = depthHeap->GetCPUDescriptorHandleForHeapStart();
+        CreateViews();
+        CreateGeometry();
+        CreatePipeline();
+
+        Check(device->CreateCommandAllocator(q.Type, IID_PPV_ARGS(&allocator)));
+        Check(device->CreateCommandList(0, q.Type, allocator.Get(), nullptr, IID_PPV_ARGS(&list)));
+        Check(list->Close()); // Новый список уже открыт. Дальше открываем его через Reset.
+        Check(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)));
+    }
+
+    void CreateViews() {
+        auto handle = heap->GetCPUDescriptorHandleForHeapStart();
+        const UINT stride = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+        for (UINT i = 0; i < count; ++i) {
+            Check(swap->GetBuffer(i, IID_PPV_ARGS(&buffers[i])));
+            rtv[i] = handle;
+            device->CreateRenderTargetView(buffers[i].Get(), nullptr, handle);
+            handle.ptr += stride;
+        }
+        // Глубина имеет тот же размер, что и цвет. Здесь кадры выполняются по одному.
+        auto desc = buffers[0]->GetDesc();
+        desc.Format = DXGI_FORMAT_D32_FLOAT;
+        desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+        D3D12_HEAP_PROPERTIES memory{};
+        memory.Type = D3D12_HEAP_TYPE_DEFAULT;
+        D3D12_CLEAR_VALUE clear{};
+        clear.Format = desc.Format;
+        clear.DepthStencil.Depth = 1.0f;
+        depth.Reset();
+        Check(device->CreateCommittedResource(&memory, D3D12_HEAP_FLAG_NONE, &desc,
+            D3D12_RESOURCE_STATE_DEPTH_WRITE, &clear, IID_PPV_ARGS(&depth)));
+        device->CreateDepthStencilView(depth.Get(), nullptr, dsv);
+    }
+
+    void Resize() {
+        // Draw уже дождался GPU. Отпускаем ссылки до вызова ResizeBuffers.
+        for (auto& buffer : buffers) buffer.Reset();
+        Check(swap->ResizeBuffers(count, 0, 0, DXGI_FORMAT_UNKNOWN, 0));
+        CreateViews();
+    }
+
+    void Transition(UINT i, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
+        D3D12_RESOURCE_BARRIER barrier{};
+        barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+        barrier.Transition.pResource = buffers[i].Get();
+        barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+        barrier.Transition.StateBefore = before;
+        barrier.Transition.StateAfter = after;
+        list->ResourceBarrier(1, &barrier);
+    }
+
+    void Draw(bool useWarmColor) {
+        const UINT i = swap->GetCurrentBackBufferIndex();
+        Check(allocator->Reset());
+        Check(list->Reset(allocator.Get(), nullptr));
+
+        const float blue[] = {0.06f, 0.35f, 0.86f, 1.0f};
+        const float orange[] = {0.98f, 0.48f, 0.16f, 1.0f};
+        Transition(i, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        list->ClearRenderTargetView(rtv[i], useWarmColor ? orange : blue, 0, nullptr);
+
+        auto size = buffers[i]->GetDesc();
+        float w = float(size.Width), h = float(size.Height);
+        D3D12_VIEWPORT viewport{0, 0, w, h, 0, 1};
+        D3D12_RECT rect{0, 0, LONG(w), LONG(h)};
+        list->RSSetViewports(1, &viewport);
+        list->RSSetScissorRects(1, &rect);
+        list->OMSetRenderTargets(1, &rtv[i], FALSE, &dsv);
+        list->SetGraphicsRootSignature(root.Get());
+        list->SetPipelineState(pso.Get());
+        list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        list->IASetVertexBuffers(0, 1, &vb);
+        list->IASetIndexBuffer(&ib);
+        list->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1, 0, 0, nullptr);
+
+        using namespace DirectX;
+        float seconds = std::chrono::duration<float>(Clock::now() - start).count();
+        float angle = XMConvertToRadians(35.0f + 36.0f * seconds);
+        auto model = XMMatrixRotationY(angle) * XMMatrixRotationX(XMConvertToRadians(-24.0f));
+        auto view = XMMatrixTranslation(0, 0, 5);
+        auto projection = XMMatrixPerspectiveFovLH(XMConvertToRadians(50.0f), w/h, 0.1f, 100.0f);
+        XMFLOAT4X4 mvp;
+        XMStoreFloat4x4(&mvp, model * view * projection);
+        list->SetGraphicsRoot32BitConstants(0, 16, &mvp, 0);
+        list->DrawIndexedInstanced(36, 1, 0, 0, 0);
+
+        Transition(i, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+        Check(list->Close());
+
+        ID3D12CommandList* batch[] = {list.Get()};
+        queue->ExecuteCommandLists(1, batch);
+        Check(swap->Present(1, 0));
+
+        // Для простоты используем один аллокатор. nullptr означает ожидание на CPU.
+        Check(queue->Signal(fence.Get(), ++serial));
+        Check(fence->SetEventOnCompletion(serial, nullptr));
+    }
+};
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
+    WNDCLASSW wc{};
+    wc.hInstance = instance;
+    wc.lpfnWndProc = WndProc;
+    wc.lpszClassName = L"FirstFrame";
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    if (!RegisterClassW(&wc)) return 1;
+
+    RECT rect{0, 0, 960, 600};
+    AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, FALSE);
+    HWND hwnd = CreateWindowW(wc.lpszClassName, L"FirstCube | Щёлкни, чтобы сменить цвет",
+        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
+        rect.right - rect.left, rect.bottom - rect.top, nullptr, nullptr, instance, nullptr);
+    if (!hwnd) return 1;
+
+    try {
+        Renderer renderer(hwnd);
+        ShowWindow(hwnd, show);
+        MSG msg{};
+        for (;;) {
+            if (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                if (msg.message == WM_QUIT) break;
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            } else if (minimized) {
+                WaitMessage();
+            } else {
+                if (resizePending) {
+                    renderer.Resize();
+                    resizePending = false;
+                }
+                renderer.Draw(warm);
+            }
+        }
+    } catch (HRESULT hr) {
+        wchar_t error[80];
+        swprintf_s(error, L"Direct3D 12 / DXGI — HRESULT 0x%08lX", static_cast<unsigned long>(hr));
+        MessageBoxW(nullptr, error, L"FirstCube", MB_ICONERROR);
+        return 1;
+    }
+    return 0;
+}

@@ -1,0 +1,93 @@
+.cpp-lab {scroll-margin-top:82px}
+.cpp-lab:focus {outline:none}
+.cpp-heading,.cpp-progress,.cpp-strip,.cpp-strip b,.cpp-lab h3 span,.cpp-checks td span {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.cpp-heading {justify-content:space-between;flex-wrap:wrap;gap:12px}
+.cpp-heading h2 {font-size:21px}
+.cpp-heading h2 svg {color:var(--blue)}
+.cpp-progress {font-size:13px;font-variant-numeric:tabular-nums;color:var(--quiet)}
+.cpp-progress[aria-expanded=true] svg {transform:rotate(180deg)}
+.cpp-index:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:4px;margin:12px 0;padding:12px 0;border-block:1px solid var(--border)}
+.cpp-index a {justify-content:start;padding:7px 9px;border-radius:7px;font-size:14px;color:var(--body)}
+.cpp-index a:hover,.cpp-index [aria-current] {background:var(--soft);color:var(--blue)}
+.cpp-index span {display:grid;place-items:center;min-width:20px;font-size:12px;color:var(--muted)}
+.cpp-index svg {color:var(--success)}
+.cpp-progress progress {width:86px;height:6px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--track)}
+.cpp-progress progress::-webkit-progress-bar {background:var(--track)}
+.cpp-progress progress::-webkit-progress-value {background:var(--blue)}
+.cpp-progress progress::-moz-progress-bar {background:var(--blue)}
+.cpp-lab h3 {margin:20px 0 5px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.cpp-lab h3 span {gap:4px;font-size:13px;color:var(--success);font-weight:550;letter-spacing:0}
+.cpp-lab>p {max-width:100ch}
+.cpp-grid {margin-top:18px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(365px,1fr);gap:clamp(16px,2.2cqw,30px);align-items:stretch}
+.cpp-left {display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:13px}
+.cpp-code {background:#142541;color:#e1edff;border-radius:11px;overflow:hidden}
+.cpp-strip {height:42px;padding:0 15px;font-size:13px}
+.cpp-strip b {font-weight:550;font-size:14px}
+.cpp-code .cpp-strip {border-bottom:1px solid #ffffff21}
+.cpp-code .cpp-strip span {font-size:12px;color:#aec6e8}
+.cpp-code .cpp-strip button {margin-left:auto;gap:5px;color:#d6e5fc;min-height:32px}
+.cpp-code .cpp-strip button:enabled:hover {color:white}
+.cpp-code .cm-editor {background:#142541;color:#e9f2ff;font-size:clamp(13px,1.36cqw,15px)}
+.cpp-code .cm-editor.cm-focused {outline:2px solid #7dafff;outline-offset:-2px}
+.cpp-code .cm-scroller {min-height:168px;max-height:420px;line-height:1.6;font-family:Consolas,'Liberation Mono',monospace}
+.cpp-code .cm-content {padding:14px 0}
+.cpp-code .cm-line {padding:0 12px}
+.cpp-code .cm-gutters {background:inherit;color:#899fbe;border-right:1px solid #ffffff14}
+.cpp-code .cm-lineNumbers .cm-gutterElement {min-width:36px;padding:0 10px 0 6px}
+.cpp-code .cm-activeLine,.cpp-code .cm-activeLineGutter {background:transparent}
+.cpp-code .cm-focused .cm-activeLine,.cpp-code .cm-focused .cm-activeLineGutter {background:#203859}
+.cpp-code .cm-cursor {border-left-color:white}
+.cpp-left .eng-controls {gap:10px}
+.cpp-left .eng-controls .primary {min-height:39px}
+.cpp-left kbd {font-size:12px;color:#fff;opacity:.85}
+.cpp-left .eng-controls button[aria-expanded=true] {color:var(--blue);background:var(--hover);border-radius:8px}
+.cpp-info,.cpp-help {font-size:14px;line-height:1.5;color:var(--quiet);overflow-wrap:anywhere}
+.cpp-info {margin-top:-3px;font-size:13px}
+.cpp-info pre,.cpp-help pre {margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;font:14px/1.5 Consolas,monospace}
+.cpp-info pre {margin-top:8px}
+.cpp-running {color:var(--link);font-weight:550}
+.cpp-help,.cpp-error {background:var(--hover);color:var(--heading);padding:12px 15px;border-radius:9px}
+.cpp-help pre {background:#142541;color:#f1f7ff;border-radius:7px;padding:12px}
+.cpp-help pre code {color:inherit;font:inherit}
+.cpp-help button {margin-top:10px}
+.cpp-error {background:var(--error-bg);color:var(--error)}
+.cpp-error button {text-decoration:underline;color:inherit;font-weight:600}
+.cpp-checks {border:1px solid var(--border);border-radius:11px;overflow:hidden}
+.cpp-checks .cpp-strip {justify-content:space-between;background:var(--inset);color:var(--secondary)}
+.cpp-checks .cpp-strip b {color:var(--heading)}
+.cpp-checks .cpp-strip svg {color:var(--blue)}
+.cpp-checks table {width:100%;border-collapse:collapse;font-size:13px;color:var(--heading)}
+.cpp-checks th,.cpp-checks td {text-align:left;padding:8px 10px;border-top:1px solid var(--border);font-weight:500}
+.cpp-checks th:first-child {padding-left:15px}
+.cpp-checks thead th {font-size:12px;color:var(--secondary)}
+.cpp-checks th code {display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:3px}
+.cpp-checks td {width:24%;color:var(--secondary)}
+.cpp-checks td code {font-size:13px;color:inherit}
+.cpp-checks td span {gap:5px}
+.cpp-lab [data-score=pass] {color:var(--success)}
+.cpp-lab [data-score=fail] {color:var(--error)}
+.cpp-lab .eng-example {margin-top:21px;padding-bottom:0}
+@container(max-width:875px) {
+  .cpp-grid {grid-template-columns:minmax(0,1fr)}
+  .cpp-code .cm-scroller {min-height:132px}
+}
+@container(max-width:520px) {
+  .cpp-heading {gap:7px}
+  .cpp-heading h2 {font-size:19px}
+  .cpp-progress progress,.cpp-left kbd {display:none}
+  .cpp-lab h3 {font-size:16px;margin-top:16px}
+  .cpp-left .eng-controls {gap:6px}
+  .cpp-left .eng-controls button {padding:0 8px;gap:4px}
+  .cpp-strip {padding:0 10px}
+  .cpp-code .cm-line {padding:0 6px}
+  .cpp-code .cm-lineNumbers .cm-gutterElement {min-width:24px;padding-right:6px}
+  .cpp-checks th,.cpp-checks td {padding:8px 4px;font-size:12px}
+  .cpp-checks th:first-child {padding-left:8px}
+  .cpp-checks td span {flex-wrap:wrap;gap:3px}
+  .cpp-checks thead th {font-size:11px}
+  .cpp-checks td code,.cpp-checks th code {font-size:11px}
+}

@@ -1,6 +1,7 @@
 import {useMemo,useRef,useState,useLayoutEffect} from 'react'
 import {ArrowLeft,ArrowRight,Boxes,Check,Code2,ExternalLink,Layers,Scan,Monitor,RefreshCcw} from 'lucide-react'
 import {FramePlayer} from './framePlayer'
+import {HighlightedCode} from './codeHighlight'
 import {landscape} from './landscape'
 import {worldSha} from './worldStages'
 import {repo} from './content'
@@ -284,7 +285,7 @@ lastUse[i] = n;`,
     note:'Начни с n = 1 и lastUse[i] = 0. Увеличивай n после каждой отправки. GPU 2 ставит Wait после своей отрисовки. Перед копиями и чтением выполни переходы состояний ресурсов. Локальные буферы кадров по-прежнему защищены собственными fence.'
   },
   {
-    title:'Слияние',file:'src/Rendering/VoxelPipelines.cpp',
+    title:'Слияние',file:'src/Rendering/VoxelPipelines.cpp',hlsl:true,
     text:'Добавь полноэкранный проход на GPU 2. Подай четыре текстуры одинакового размера. Для локальной глубины в SSAA создай ресурс R32_TYPELESS, вид D32_FLOAT для записи (DSV) и R32_FLOAT для чтения (SRV). Перед передачей с GPU 1 выведи её глубину в R32_FLOAT. Результат слияния пиши в новую пару буферов.',
     code:`struct Result {
     float4 color : SV_Target0;
@@ -317,7 +318,7 @@ MainWindow->Present();`,
 
 function Implementation(){
   const [step,choose]=useState(0)
-  const {file,text,title,code,note}=implementation[step]
+  const {file,text,title,code,note,hlsl}=implementation[step]
   const path=file.startsWith('../')?file.slice(3):'MGPU-Voxels/'+file
   return <section className="card sg-part">
     <h2><Code2/>Что изменить в коде MGPU-Voxels?</h2>
@@ -332,8 +333,8 @@ function Implementation(){
         <p>{note}</p>
       </div>
       <div className="vg-example">
-        <strong>{title} · {step===4?'HLSL':'псевдокод'}</strong>
-        <pre><code>{code}</code></pre>
+        <strong>{title} · {hlsl?'HLSL':'псевдокод'}</strong>
+        <pre>{hlsl?<HighlightedCode code={code} language="HLSL"/>:<code>{code}</code>}</pre>
       </div>
     </div>
   </section>
@@ -354,6 +355,6 @@ export function VoxelGpuLesson({go}:{go:(page:number)=>void}){
     <button className="textlink sg-more" onClick={()=>go(18)}>Почему для сборки кадра иногда хватает одного цвета<ArrowRight size={17}/></button>
     <Budget/>
     <Implementation/>
-    <button className="textlink sg-more" onClick={()=>go(15)}><ArrowLeft size={17}/>Как две карты делят экран на левую и правую части</button>
+    <a className="textlink sg-more" href="#dual-gpu/split"><ArrowLeft size={17}/>Как две карты делят экран на левую и правую части</a>
   </div>
 }

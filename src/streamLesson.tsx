@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {Choices,Diagram,LessonView,Slider,type LessonFrame,type LessonProps} from './lessonView'
 import {windowExample} from './lessonModels'
+import {streamReadings} from './architectureScene'
 import {range} from './model'
 import {excerpt} from './traceSteps'
 import {palette} from './volume'
@@ -33,17 +34,18 @@ function WindowGrid({x,z,previous=false,objects=false}:{x:number,z:number,previo
 function Column({h,removed=false,label}:{h:number,removed?:boolean,label:string}){
   return <Diagram label={label}>
     {range(16).map(y=><rect key={y} x="66" y={120-y*7.7} width="78" height="7"
-      fill={y>=h?'#dce8f8':y===h-1?removed?'none':palette[1]:y>=h-3?palette[2]:palette[3]}
+      fill={y>=h?'var(--diagram-cell)':y===h-1?removed?'none':palette[1]:y>=h-3?palette[2]:palette[3]}
       stroke={removed&&y===h-1?'#bd591a':'none'} strokeDasharray="4 2"/>)}
     <text x="177" y={134-(h-1)*7.7-9} className="smallLabel">Y {h-1}</text>
     <text x="105" y="148">{removed?'Верх снят':'Высота '+h}</text>
   </Diagram>
 }
 
-export function StreamLesson({index,go,state}:{state:WindowState}&LessonProps){
+export function StreamLesson({index,go,state,extended}:{state:WindowState}&LessonProps){
   const {x,X,z,Z,edit,E}=state
   const [localX,pick]=useState(6),[reset,choose]=useState(0)
-  const {kept,changed,from,to,cx,cz,startX,startZ,heights}=windowExample(x,z)
+  const region=windowExample(x,z)
+  const {kept,changed,from,to,cx,cz,startX,startZ,heights}=region
   const h=heights[localX],worldX=startX+localX
   const sliders=<><Slider label="Сдвиг X" min={-7} max={7} value={x} set={X}/><Slider label="Сдвиг Z" min={-7} max={7} value={z} set={Z}/></>
   const origin=windowExample(0,0).heights[0]
@@ -53,7 +55,7 @@ export function StreamLesson({index,go,state}:{state:WindowState}&LessonProps){
       body:'В режиме F9 на этапе 6 камера находится в центре квадрата. По X и Z берём по три чанка в обе стороны и добавляем центральный. Высота окна — один чанк. Синяя точка показывает центр.',
       figures:<><Diagram label="Ряд по X">
         {range(7).map(i=><g key={i} transform={'translate('+(7+i*28)+' 58)'}>
-          <rect width="26" height="34" rx="4" fill={i===3?'#2660c6':'#b9d7fc'}/>
+          <rect width="26" height="34" rx="4" fill={i===3?'#2660c6':'var(--diagram-highlight)'}/>
           <text x="13" y="22" className={i===3?'lightLabel':'smallLabel'}>{x+i-3}</text>
         </g>)}
         <text x="105" y="35">X = {x}</text><text x="105" y="126">3 + 1 + 3 = 7</text>
@@ -130,5 +132,5 @@ export function StreamLesson({index,go,state}:{state:WindowState}&LessonProps){
       ]
     }
   ]
-  return <LessonView step={steps[index]} go={go}/>
+  return <LessonView step={steps[index]} go={go} insight={extended?streamReadings(region,localX,origin,edit,reset)[index]:undefined}/>
 }

@@ -28,7 +28,7 @@ function Inspector(){
       }}/>
     </label>
     <small>Стандартная папка — <code>%LOCALAPPDATA%\MGPU-Voxels\Worlds</code>. Выбери world.vxl внутри каталога мира. Файл читается на этом устройстве. Сайт не изменяет его и не отправляет на сервер.</small>
-    <small>Формат 1 хранит целые блоки. В локальной версии движка формат 2 также хранит уровень воды с шагом в 1/32 блока.</small>
+    <small>Формат 1 хранит целые блоки, формат 2 добавляет уровень воды с шагом в 1/32 блока, формат 3 — снег и столбцы с более тонким покровом.</small>
     {busy&&<p role="status">Читаем данные…</p>}
     {error&&<div className="error" role="alert">{error}</div>}
     {info&&<>
@@ -41,6 +41,7 @@ function Inspector(){
           <div className="field">Море / Шаг / Амплитуда<b>{info.w.sea} / {info.w.step} / {info.w.amplitude}</b></div>
           {info.w.version>=3&&<div className="field">Свод / Ширина / Выходы<b>{info.w.depth} / {info.w.width} / {info.w.entrances}%</b></div>}
           <div className="field">Радиусы XZ / Y<b>{info.xz} / {info.y}</b></div>
+          <div className="field">LOD<b>{['Авто','Полный','Шаг до 2'][info.lod]}</b></div>
           <div className="field">Погода<b>{skies[info.sky.mode]} · {info.sky.intensity}%</b></div>
           <div className="field">Ветер<b>{info.sky.speed} блок/с · {info.sky.angle}°</b></div>
           <div className="field">Водопады<b>{info.sky.falls?'Вкл':'Выкл'}</b></div>
@@ -50,9 +51,13 @@ function Inspector(){
           <div className="field">Подгрузка по F9<b>{info.streaming?'Вкл':'Выкл'}</b></div>
           <div className="field">Чанков с правками<b>{info.chunks}</b></div>
           <div className="field">Изменено блоков<b>{info.edits}</b></div>
-          {info.format===2&&<>
+          {info.format>=2&&<>
             <div className="field">Неполных блоков воды<b>{info.partial}</b></div>
             <div className="field">Объём воды в правках<b>{info.waterUnits} / 32</b></div>
+          </>}
+          {info.format===3&&<>
+            <div className="field">Толщина снега в блоках<b>{info.snowDepth.toLocaleString('ru-RU',{maximumSignificantDigits:5})}</b></div>
+            <div className="field">Столбцов с меньшей толщиной<b>{info.snowColumns}</b></div>
           </>}
           {info.materials.map((n,i)=>n>0&&<div key={i} className="field">{i?blocks[i]:'Удалено'}<b>{n}</b></div>)}
         </div>

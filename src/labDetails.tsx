@@ -37,7 +37,7 @@ export function HeightDetail({x,z,seed,index,jump}:Playback&{x:number,z:number,s
   return <LessonView step={{
     title:step.title,body:step.text,
     figures:<><Diagram label="Опорные узлы">
-      <rect x="36" y="19" width="138" height="114" fill="#dbeaf8" stroke="#94b8dc"/>
+      <rect x="36" y="19" width="138" height="114" fill="var(--diagram-cell)" stroke="#94b8dc"/>
       {index>0&&<path d="M36 19H174M36 133H174" stroke="#2562c6" strokeWidth="3"/>}
       {index>1&&<path d={'M'+(36+13.8*u)+' 19v114'} stroke="#2562c6" strokeWidth="3"/>}
       {ns.map((n,k)=><g key={k} transform={'translate('+(36+k%2*138)+' '+(19+(k>>1)*114)+')'}>
@@ -47,7 +47,7 @@ export function HeightDetail({x,z,seed,index,jump}:Playback&{x:number,z:number,s
     </Diagram>
     {index===3?<Diagram label="Столбец Y">
       {range(16).map(n=><rect key={n} x="66" y={140-n*9} width="74" height="8" rx="1"
-        fill={n>=h?'#d1e4f6':palette[n===h-1?1:n>=h-3?2:3]}/>)}
+        fill={n>=h?'var(--diagram-cell)':palette[n===h-1?1:n>=h-3?2:3]}/>)}
       <text x="34" y={149-(h-1)*9} className="gpuBlue">{h-1}</text>
     </Diagram>:<Stack label={['Высоты','Взвешенные суммы','Округление'][index]}
       rows={index===0?['Сверху · '+ns.slice(0,2).join(', '),'Снизу · '+ns.slice(2).join(', ')]:index===1?['row0 = '+r,'row1 = '+s]:
@@ -74,7 +74,7 @@ export function RayDetail({path,index,jump}:Playback&{path:ReturnType<typeof tra
         <Diagram label="До пересечения">
           {[tx,ty].map((t,i)=><g key={i} transform={'translate(11 '+(15+66*i)+')'}>
             <text x="94" y="16">{i?'Z':'X'} · {format(t)}</text>
-            <rect y="27" width="188" height="17" rx="4" fill="#d9e7f8"/>
+            <rect y="27" width="188" height="17" rx="4" fill="var(--track)"/>
             {isFinite(t)&&<rect y="27" width={188*t/(isFinite(ty)?Math.max(tx,ty):tx)} height="17" rx="4"
               fill={t<=Math.min(tx,ty)+1e-10?'#2563d9':'#8cb7ed'}/>}
           </g>)}

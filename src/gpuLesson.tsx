@@ -2,6 +2,7 @@ import {useMemo,useState} from 'react'
 import {Minus,Plus} from 'lucide-react'
 import {Diagram,LessonView} from './lessonView'
 import {gpuExample,gpuSteps,xs} from './gpuTrace'
+import {gpuReadings} from './architectureMesh'
 import type {GpuExample} from './gpuTrace'
 import {range} from './model'
 
@@ -30,7 +31,7 @@ function PaddedSlice({blocks}:GpuExample) {
         const solid=blocks[(x*18+8)*18+z]
         const start=edge?.31+z*.007:x*.01
         return <rect key={x} data-motion={start+' '+(start+.14)} x={x*7} y={z*7} width="6.5" height="6.5"
-          fill={edge===2?'none':solid?edge?'#ea791a':'#2364da':edge?'#ffdab0':'#d5e5fc'}/>
+          fill={edge===2?'none':solid?edge?'#ea791a':'#2364da':edge?'var(--warning-bg)':'var(--diagram-cell)'}/>
       }))}
       <path data-draw="" data-motion="0.28 0.6" d="M7 7H119V119H7Z" stroke="#5288d9" fill="none"/>
       <path d="M7 135v4m0 -2h32m48 0h32m0 -2v4" stroke="#6781a7" fill="none"/>
@@ -48,7 +49,7 @@ function Groups() {
       <g key={side} data-motion={.045*i+' '+(.16+.045*i)} transform={'translate(0 '+(37+18*i)+')'}>
         <text x="14" y="12" className={i===5?'gpuBlue':''}>{side}</text>
         {range(16).map(slice=><rect key={slice} x={31+slice*10.5} width="9" height="13" rx="1.5"
-          fill={i===5&&slice===15?'#1856cf':i===5||slice===15?'#a0c6fb':'#d1e2fa'}/>)}
+          fill={i===5&&slice===15?'#1856cf':i===5||slice===15?'#a0c6fb':'var(--diagram-cell)'}/>)}
         {i===5&&<rect x="186" y="-2.5" width="14" height="18" rx="3" fill="none" stroke="#1856cf" strokeWidth="1.5"/>}
       </g>)}
   </Diagram>
@@ -58,7 +59,7 @@ function Threads() {
   return <Diagram label="Группа +Z · срез 15">
     {range(16).map(v=>range(16).map(u=>
       <rect key={u} data-motion={.43+.021*v+' '+(.62+.021*v)} x={41+u*8} y={3+(15-v)*8} width="7" height="7" rx="1"
-        fill={v===7&&xs.includes(u)?'#205eda':'#cbdff9'}/>))}
+        fill={v===7&&xs.includes(u)?'#205eda':'var(--diagram-cell)'}/>))}
     <text x="105" y="148">16 × 16 потоков</text>
   </Diagram>
 }
@@ -72,7 +73,7 @@ function Row({types,bits=false}:{types:number[],bits?:boolean}) {
         <path data-draw="" data-motion="0.61 0.89" d="M19 77l8 8 15 -17" stroke="#1855b7" fill="none" strokeWidth="3" strokeLinecap="round"/>:
         <path data-draw="" data-motion="0.61 0.89" d="M22 69l16 16m0 -16L22 85" stroke="#b65c15" strokeWidth="3" strokeLinecap="round"/>}
       {bits&&type!==0&&<>
-        <rect data-consume="" x="1" y="48" width="58" height="58" rx="8" fill="#dbf8ed" stroke="#33977c" opacity="0"/>
+        <rect data-consume="" x="1" y="48" width="58" height="58" rx="8" fill="var(--success-bg)" stroke="#33977c" opacity="0"/>
         <text data-consume="" x="30" y="85" className="gpuBit" opacity="0">0</text>
       </>}
     </g>)}
@@ -120,7 +121,7 @@ function Corners({width}:{width:number}) {
   return <Diagram label="Первый прямоугольник">
     <g transform={'translate('+x+' '+y+')'}>
       <path data-motion="0.61 0.76" d={'M0 '+h+'H'+w+'V0Z'} fill="#a5cbff" stroke="#205fc8"/>
-      <path data-motion="0.76 0.91" d={'M0 '+h+'V0H'+w+'Z'} fill="#d0e5ff" stroke="#205fc8"/>
+      <path data-motion="0.76 0.91" d={'M0 '+h+'V0H'+w+'Z'} fill="var(--diagram-highlight)" stroke="#205fc8"/>
       {[[0,h],[w,h],[w,0],[0,0]].map(([u,v],i)=><g key={i} data-motion={.3+i*.06+' '+(.42+i*.06)}>
         <circle cx={u} cy={v} r="4" fill="#164fab"/>
         <text x={u+(u?14:-14)} y={v+5} className="gpuBlue">{i}</text>
@@ -141,7 +142,7 @@ function Illustration({index,scene}:{index:number,scene:GpuExample}) {
   }
 }
 
-export function GpuLesson({index,merge}:{index:number,merge:boolean}) {
+export function GpuLesson({index,merge,extended}:{index:number,merge:boolean,extended?:boolean}) {
   const [neighbor,setNeighbor]=useState(true)
   const scene=useMemo(()=>gpuExample(neighbor,merge),[neighbor,merge])
   const step=gpuSteps(scene)[index]
@@ -151,5 +152,6 @@ export function GpuLesson({index,merge}:{index:number,merge:boolean}) {
     </button>
     <span>{neighbor?'Сосед · камень':'Сосед · воздух'}</span>
   </>
-  return <LessonView step={{...step,controls,figures:<Illustration index={index} scene={scene}/>}}/>
+  return <LessonView step={{...step,controls,figures:<Illustration index={index} scene={scene}/>}}
+    insight={extended?gpuReadings(scene)[index]:undefined}/>
 }

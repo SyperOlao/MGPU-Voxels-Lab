@@ -1,7 +1,10 @@
 import {useState,type ReactNode} from 'react'
 import {ArrowRight} from 'lucide-react'
 import {Code,type LocalExcerpt} from './codeblock'
+import {ConsoleBlock} from './codeHighlight'
 import {titles} from './content'
+import {ArchitectureInsight} from './architectureInsight'
+import type {Insight} from './architectureReadings'
 import {excerpt,type Step} from './traceSteps'
 import type world from './worldSources.json'
 
@@ -11,9 +14,9 @@ export function worldExcerpt(title:string,file:keyof typeof world.sources,from:n
 }
 
 export type LessonFrame = {
-  title:string,body:string,result:string,code:SourceStep[],figures:ReactNode,controls:ReactNode,link?:number
+  title:string,body:string,result:string,command?:string,code:SourceStep[],figures:ReactNode,controls:ReactNode,link?:number
 }
-export type LessonProps = {index:number,go:(page:number)=>void}
+export type LessonProps = {index:number,go:(page:number)=>void,extended?:boolean}
 
 export function Diagram({label,children}:{label:string,children:ReactNode}) {
   return <figure>
@@ -60,9 +63,9 @@ export function LessonSteps({names,index,select,step,label='Что делает 
   </section>
 }
 
-export function LessonView({step,go}:{step:LessonFrame,go?:(page:number)=>void}) {
-  const {title,body,code,figures,controls,result,link}=step
-  return <div className="gpuWalk">
+export function LessonView({step,go,insight}:{step:LessonFrame,go?:(page:number)=>void,insight?:Insight}) {
+  const {title,body,code,figures,controls,result,command,link}=step
+  return <><div className="gpuWalk">
     <div className="gpuExplain">
       <h3>{title}</h3>
       <p>{body}</p>
@@ -73,9 +76,11 @@ export function LessonView({step,go}:{step:LessonFrame,go?:(page:number)=>void})
         </div>
         <div className="gpuAction">{controls}</div>
       </div>
-      <div className="gpuResult" role="status">{result}</div>
+      <div className="gpuResult" role="status">{result}{command&&<ConsoleBlock code={command}/>}</div>
       {link&&go&&<button className="textlink" onClick={()=>go(link)}>Открыть «{titles[link]}» <ArrowRight size={15}/></button>}
     </div>
-    <Sources key={title+code.map(s=>s.title).join('/')} code={code} context={title+result}/>
+    <Sources key={title+code.map(s=>s.title).join('/')} code={code} context={title+result+(command??'')}/>
   </div>
+  {insight&&<ArchitectureInsight data={insight}/>}
+  </>
 }

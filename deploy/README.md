@@ -3,13 +3,36 @@
 Сайт доступен по адресу [mgpu-voxels.sacura-test.duckdns.org](https://mgpu-voxels.sacura-test.duckdns.org/).
 Старые ссылки вида [sacura-test.duckdns.org/mgpu-voxels/#roadmap/step-2](https://sacura-test.duckdns.org/mgpu-voxels/#roadmap/step-2)
 перенаправляют на [тот же урок](https://mgpu-voxels.sacura-test.duckdns.org/#roadmap/step-2).
-Браузер хранит заметки и настройки отдельно для каждого домена.
+Браузер хранит гостевые заметки и настройки отдельно для каждого домена.
 
 Каждый push в `main` запускает [Deploy MGPU-Voxels Lab](../.github/workflows/deploy.yml).
 Повторную публикацию можно запустить на вкладке **Actions** через **Run workflow** для `main`.
 Workflow устанавливает зависимости из lock-файла, запускает тесты и сборку на Node.js 24.
 Только актуальный коммит отправляет на сервер содержимое `dist/`. Файл `Start.html` остаётся в сборочном окружении.
 После переключения версии workflow проверяет перенаправление со старого адреса и сравнивает HTML, JS и CSS по HTTPS с результатом сборки.
+
+<a id="google"></a>
+## Вход через Google
+
+Веб-версия использует [проект Firebase mgpu-voxels-lab-519400](https://console.firebase.google.com/project/mgpu-voxels-lab-519400/overview) и [публичные настройки приложения](../src/firebase-web.json). Они входят в обычную сборку и не содержат секретов OAuth или ключей сервисного аккаунта. Хостинг остаётся на Sacura. Для входа посетителю нужен только свой аккаунт Google.
+
+В **Authentication → Sign-in method** включён [Google](https://firebase.google.com/docs/auth/web/google-signin). В **Settings → Authorized domains** разрешены `mgpu-voxels.sacura-test.duckdns.org`, `127.0.0.1` и `localhost`. При смене домена добавь его в этот список.
+
+Заметки и ответы хранятся в **Realtime Database** в регионе `europe-west1`. [Правила доступа](../database.rules.json) разрешают читать и менять ветку `study/{uid}` только её владельцу после входа через Google. Публикация сайта не меняет правила базы. После проверки новых правил на эмуляторах их можно опубликовать из корня проекта.
+
+```sh
+npx -y firebase-tools@latest deploy --only database --project mgpu-voxels-lab-519400
+```
+
+Для гостевой веб-версии задай `VITE_FIREBASE_CONFIG=off`. Для другого проекта можно заменить значение на JSON из [.env.example](../.env.example) с публичными параметрами своего приложения и адресом базы. Для локального запуска используй `.env.local`, для публикации — переменную окружения GitHub `mgpu-voxels`. Пустое значение использует основной проект. Файл `Start.html` всегда работает локально.
+
+Для проверки без проекта Google запусти [локальные эмуляторы](https://firebase.google.com/docs/emulator-suite/install_and_configure) с установленной Java из корня репозитория.
+
+```sh
+npx -y firebase-tools@latest emulators:start --only auth,database --project demo-mgpu
+```
+
+В другом терминале запусти `npm run test:account`. Сообщения `permission_denied` ожидаемы при проверке запрета доступа к чужим данным. Для проверки через браузер задай `VITE_FIREBASE_EMULATORS=true` в `.env.local` и выполни `npm run dev`. При входе эмулятор предложит тестовый аккаунт. В production этот переключатель отключён.
 
 ## Доступ
 

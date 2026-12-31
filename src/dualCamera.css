@@ -1,0 +1,61 @@
+.pc-lead,.pc-note { padding:0 var(--pad) 16px }
+.pc-note { color:var(--secondary); font-size:14px }
+.pc-stage { padding:16px var(--pad) 12px; background:var(--soft); border-block:1px solid var(--border) }
+.pc-window,.pc-angle { width:min(100%,810px); margin:auto }
+.pc-window { position:relative; border-radius:10px; overflow:hidden; background:var(--inset); box-shadow:0 0 0 3px #fff,0 4px 14px #143f7233 }
+.pc-owners { display:flex; text-align:center; font-size:15px; line-height:2 }
+.pc-lesson .pc-owners b { color:#fff; background:var(--first) }
+.pc-lesson .pc-owners b+b { flex:1; background:var(--second) }
+.pc-window svg { display:block; width:100% }
+.pc-strips { display:flex; height:26px }
+.pc-strips span { position:relative; flex:1; display:flex; align-items:end; justify-content:center; padding-bottom:3px }
+.pc-strips span+span::before { content:''; position:absolute; bottom:0; left:0; width:1px; height:calc(26px + min(100cqw,810px) / 3); background:#fff7 }
+.pc-strips i { width:82%; height:6px; border-radius:2px; background:var(--gpu) }
+.pc-strips i[data-forest=true] { height:18px }
+.pc-line { position:absolute; inset-block:0; width:4px; background:white; transform:translateX(-50%); box-shadow:0 0 6px #143869aa }
+.pc-angle { display:flex; align-items:center; gap:14px; padding-top:14px; font-size:14px; color:var(--body); font-weight:550 }
+.pc-angle input { cursor:ew-resize; padding:0; margin:0; flex:1; min-width:0; accent-color:var(--first) }
+.pc-controls { display:flex; flex-wrap:wrap; gap:8px; padding:16px var(--pad) }
+.pc-controls .primary { min-width:158px }
+.pc-timers,.pc-decision { display:grid; gap:10px; padding:0 var(--pad) 14px }
+.pc-counts { display:flex; align-items:center; font-size:14px; gap:12px; color:var(--body); margin-bottom:5px }
+.pc-counts strong { color:var(--gpu-text) }
+.pc-counts b { margin-left:auto }
+.pc-track { display:flex; height:16px; border-radius:4px; overflow:hidden; background:var(--track) }
+.pc-track i:first-child { background:var(--gpu) }
+.pc-decision .sg-hint svg { color:var(--blue); flex:none }
+.pc-decision>p { font-size:15px }
+.pc-plot { --height:110px; display:flex; gap:10px; align-items:start; color:var(--secondary); font-size:13px; margin-top:4px }
+.pc-axis { display:flex; height:var(--height); flex-direction:column; justify-content:space-between; line-height:0; text-align:right }
+.pc-history { display:grid; gap:4px; flex:1; min-width:0; text-align:center; background:linear-gradient(var(--track) 1px,transparent 1px) 0 0/100% calc(var(--height) / 2) }
+.pc-history>div { min-width:0 }
+.pc-history>div>div { height:var(--height); display:flex; align-items:end; justify-content:center; gap:4%; border-bottom:1px solid var(--border); margin-bottom:6px }
+.pc-history>div:last-child { color:var(--link); font-weight:700; background:var(--hover); border-radius:5px }
+.pc-history i { width:32%; max-width:32px; border-radius:3px 3px 0 0 }
+.pc-fixed { background:#97a9c1 }
+.pc-adaptive { background:var(--first) }
+@media (prefers-reduced-motion:no-preference) {
+  .pc-pan { transition:transform .39s ease-in-out }
+  .pc-line { transition:left .32s ease }
+  .pc-owners b,.pc-track i { transition:width .32s ease }
+  .pc-strips i { transition:height .3s ease,background .32s ease }
+}
+@container (max-width:730px) {
+  .pc-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .pc-controls .primary,.pc-controls .secondary { min-width:0; padding:0 6px; font-size:14px }
+  .pc-owners,.pc-angle,.pc-counts { font-size:13px }
+  .pc-stage { padding-inline:12px }
+  .pc-counts,.pc-angle { gap:8px }
+  .pc-plot { --height:84px; gap:6px; font-size:11px }
+  .pc-history { gap:2px }
+}
+@container (max-width:525px) {
+  .pc-decision .sg-hint svg { display:none }
+  .pc-lesson .pc-decision .sg-hint { padding:12px }
+  .pc-history i { width:43% }
+}
+@container (max-width:360px) {
+  .pc-controls .primary,.pc-controls .secondary { font-size:12px; gap:4px }
+  .pc-owners,.pc-counts,.pc-angle { font-size:12px }
+  .pc-lesson .pc-controls { gap:6px }
+}

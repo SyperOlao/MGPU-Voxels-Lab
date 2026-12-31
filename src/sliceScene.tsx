@@ -96,15 +96,16 @@ export function SliceScene(props:Props){
   </section>
 }
 
-export function SceneCanvas({model,selectFace,cut,cell,done=0,focus=-1,initial=home}:{
-  model:Volume,selectFace:(f:Face)=>void,cut?:SliceDrawing,cell?:CellHighlight,done?:number,focus?:number,initial?:Camera
+export function SceneCanvas({model,selectFace,cut,cell,done=0,focus=-1,initial=home,triangles,label}:{
+  model:Volume,selectFace:(f:Face)=>void,cut?:SliceDrawing,cell?:CellHighlight,done?:number,focus?:number,initial?:Camera,
+  triangles?:boolean,label?:string
 }){
   const [camera,setCamera]=useState(initial)
-  const {canvas,hits}=useVolumeCanvas(model,camera,{cut,cell,done,focus})
+  const {canvas,hits}=useVolumeCanvas(model,camera,{cut,cell,done,focus,triangles})
   const drag=useRef<{x:number,y:number,start:Camera,moved:boolean}|null>(null)
   const zoom=(d:number)=>setCamera(c=>({...c,z:clamp(c.z+d,.5,3)}))
   return     <div className="sliceCanvas">
-      <canvas ref={canvas} tabIndex={0} aria-label="Чанк в 3D. Потяни для поворота или выбери грань для разбора."
+      <canvas ref={canvas} tabIndex={0} aria-label={label??'Чанк в 3D. Потяни для поворота или выбери грань для разбора.'}
         onPointerDown={e=>{
           e.currentTarget.setPointerCapture(e.pointerId)
           drag.current={x:e.clientX,y:e.clientY,start:camera,moved:false}

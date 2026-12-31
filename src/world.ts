@@ -26,11 +26,12 @@ export function column(x:number,z:number,seed:number,settings=defaults) {
   const {sample,memory}=generator()
   const ptr=sample(x,z,seed,settings.version,settings.step,settings.amplitude)
   // SurfaceColumn is reused by C++. Copy the values before the next sample.
-  const data=new DataView(memory.buffer,ptr,14)
+  const data=new DataView(memory.buffer,ptr,18)
   return {
     y:data.getInt16(0,true),temperature:data.getUint8(2),humidity:data.getUint8(3),
     slope:data.getUint8(4),depth:data.getUint8(5),biome:data.getUint8(6),top:data.getUint8(7),
-    subsoil:data.getUint8(8),weights:[9,10,11,12].map(i=>data.getUint8(i)),elevation:data.getUint8(13)
+    subsoil:data.getUint8(8),weights:[9,10,11,12].map(i=>data.getUint8(i)),elevation:data.getUint8(13),
+    baseY:data.getInt16(14,true),displacement:data.getUint8(16),cover:data.getUint8(17)
   }
 }
 
@@ -42,8 +43,9 @@ export const textureLayers=(block:number)=>[1,0,-1].map(y=>generator().layer(blo
 export const paletteBits=(states:number)=>states===1?0:states<=2?1:states<=4?2:states<=16?4:8
 
 // TerrainStream::Window, in chunk coordinates, for the default Y bounds [-64,79].
-export function chunkWindow(cameraY:number,xz:number,y:number) {
-  const center=Math.max(-4,Math.min(4,Math.floor(cameraY/16)))
+export function chunkWindow(cameraY:number,xz:number,y:number,follow=false) {
+  const margin=follow?y:0
+  const center=Math.max(-4+margin,Math.min(4-margin,Math.floor(cameraY/16)))
   const bounds=(padding:number)=>{
     const side=2*(xz+padding)+1
     const bottom=Math.max(center-y-padding,-4),top=Math.min(center+y+padding,4)
@@ -51,6 +53,23 @@ export function chunkWindow(cameraY:number,xz:number,y:number) {
   }
   const active=bounds(0),outer=bounds(1)
   return {center,active,outer,reserve:outer.count-active.count,requested:(2*xz+1)**2*(2*y+1)}
+}
+
+// TerrainStream::Follow, waiting generation requests in submission order.
+// Positions are offsets from the current streaming center in chunks.
+type PendingChunk={x:number,y:number,z:number,background:boolean,edit:boolean,visible:boolean}
+export function loadOrder(chunks:PendingChunk[],movement:[number,number,number]){
+  return chunks.map(chunk=>{
+    const {x,y,z,background,edit,visible}=chunk
+    const distance=x*x+y*y+z*z
+    const ahead=x*movement[0]+y*movement[1]+z*movement[2]
+    // lodOnly is always false for new loads.
+    const key=[+background,+!edit,Math.min(distance,2),+!visible,+(ahead<=0),distance,-ahead,x,y,z]
+    return {chunk,key}
+  }).sort((a,b)=>{
+    for(let i=0;i<a.key.length;i++)if(a.key[i]!==b.key[i])return a.key[i]-b.key[i]
+    return 0
+  }).map(item=>item.chunk)
 }
 
 export const skies=['Ясно','Дождь','Снег','Авто']

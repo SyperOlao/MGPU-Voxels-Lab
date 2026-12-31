@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "study": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".validate": "newData.hasChildren()",
+        "records": {
+          ".validate": "newData.hasChildren()",
+          "$key": {
+            ".validate": "newData.hasChildren(['id','kind','status','title','body','tag','rev','savedAt']) && $key === 'r-' + newData.child('id').val()",
+            "id": {".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,60}$/)"},
+            "kind": {".validate": "newData.isString() && newData.val().matches(/^(note|file|task|issue)$/)"},
+            "status": {".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= (newData.parent().child('kind').val() === 'note' ? 0 : (newData.parent().child('kind').val() === 'issue' ? 3 : 2))"},
+            "title": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"},
+            "body": {".validate": "newData.isString() && newData.val().length <= 12000"},
+            "tag": {".validate": "newData.isString() && newData.val().length <= 100"},
+            "rev": {".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"},
+            "savedAt": {".validate": "newData.isNumber() && newData.val() <= now"},
+            "deleted": {".validate": "newData.isBoolean()"},
+            "$other": {".validate": false}
+          }
+        },
+        "answers": {
+          ".validate": "newData.hasChildren()",
+          "$key": {
+            ".validate": "$key.matches(/^mgpu-voxels-lab_(testing|[a-z]+-quiz|check)_v1(_[a-zA-Z0-9-]+)*$/) && newData.isString() && newData.val().length <= 2000000"
+          }
+        },
+        "$other": {".validate": false}
+      }
+    }
+  }
+}

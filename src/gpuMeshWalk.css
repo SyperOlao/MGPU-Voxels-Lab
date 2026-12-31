@@ -1,0 +1,89 @@
+.gm-input,.gm-input span,.gm-front,.gm-draw b,.gm-thread {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.gm-input {
+  font-size:14px;
+  font-weight:600;
+  color:var(--heading);
+  flex-wrap:wrap;
+}
+.gm-input span {
+  padding:7px 10px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  border-radius:9px;
+}
+.gm-input svg {width:17px;height:17px;color:var(--ink)}
+.gm-thread {flex-wrap:wrap;font-size:13px;color:var(--body)}
+.gm-thread b {color:var(--ink)}
+.gm-visual .cm-model {max-height:194px}
+.gm-front {
+  width:100%;
+  flex-wrap:wrap;
+  gap:6px 12px;
+  color:var(--body);
+  font-size:13px;
+}
+.gm-front>div {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  width:152px;
+  grid-template-rows:33px;
+  font-size:15px;
+  font-weight:600;
+}
+.gm-front span,.gm-front i {grid-row:1;margin:0 2px;border-radius:6px}
+.gm-front span {display:grid;place-items:center;color:var(--success);z-index:1}
+.gm-front span[data-open=false] {color:var(--error);background:var(--error-bg);border:1px dashed var(--error-border)}
+.gm-front i {border:1.5px solid var(--success);background:var(--success-bg);z-index:0}
+.gm-front strong {color:var(--success)}
+.gm-faces {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  width:min(100%,395px);
+  gap:6px;
+}
+.gm-faces button {
+  justify-content:space-between;
+  padding:7px 11px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--surface);
+  color:var(--body);
+  font-size:14px;
+  min-height:36px;
+  gap:4px;
+}
+.gm-faces button[aria-pressed=true] {border-color:var(--success);color:var(--success);background:var(--success-bg)}
+.gm-faces button:hover {border-color:var(--ink)}
+.gm-draw {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  background:var(--surface);
+  border:1px solid var(--edge);
+  padding:14px 6px;
+  border-radius:10px;
+  font-size:14px;
+  line-height:1.35;
+  gap:6px;
+  color:var(--body);
+}
+.gm-draw b {color:var(--heading)}
+.gm-draw code {padding:4px 12px;border-radius:6px;background:var(--soft);color:var(--link);font-size:16px}
+@media (prefers-reduced-motion:no-preference) {
+  .gm-front i {animation:swEnter .25s ease-out backwards}
+  .gm-faces button {transition:background .16s ease}
+}
+@container (max-width:455px) {
+  .gm-front>div {order:-1;flex-basis:65%;margin-inline:17%}
+}
+@container (max-width:365px) {
+  .gm-faces button,.gm-draw,.gm-input,.gm-visual .ww-buttons button {font-size:12px}
+  .gm-faces button,.gm-input span,.gm-visual .ww-buttons button {padding-inline:5px}
+  .gm-input span,.gm-input {gap:4px}
+  .gm-visual .cw-controls button {font-size:13px;padding:0 8px}
+}
