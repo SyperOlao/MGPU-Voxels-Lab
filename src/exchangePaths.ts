@@ -2,6 +2,7 @@
 export const exchangeLabs={
   upload:[
     ['constants','Константы','ConstantUploadBuffer CopyData Map stride выравнивание CBV',272,1],
+    ['growth','Рост буфера','EnsureObjectCapacity ObjectConstants FrameResource SetGraphicsRootConstantBufferView',65,1],
     ['pages','Страницы','GDataUploader HasSpace AlignUp UploadData размещение',513,1],
     ['texture','Текстуры','UpdateSubresources RowPitch CopyTextureRegion строки подресурсы',65,0],
     ['chunk','Данные чанка','GpuGenerator GpuMesher GPU Blocks UploadBytes правки VRAM',4,0]
@@ -11,6 +12,7 @@ export const exchangeLabs={
     ['submit','Отправка','ExecuteCommandLists GResourceStateTracker pending barriers Close состояние',11,1],
     ['barrier','Барьеры','UAVBarrier ResourceBarrier Transition COMMON COPY_SOURCE INDIRECT_ARGUMENT scratch',2,0],
     ['ring','Кадры','FrameRing Acquire MarkSubmitted retiredModels время жизни объектов',7,0],
+    ['pool','Пул мешей','TrimPool MeshReserve CanStage ReclaimMeshes use_count освобождение VRAM',64,1],
     ['parallel','Две очереди','GPU-CopyTest Direct Copy независимые передачи текстуры',5,0]
   ],
   readback:[

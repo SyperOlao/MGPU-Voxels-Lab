@@ -1,6 +1,15 @@
 // Sizes in bytes, clock values in milliseconds. Each fence belongs to one timeline.
 export const align=(n:number,unit:number)=>Math.ceil(n/unit)*unit
 export const reached=(completed:number,target:number)=>completed>=target
+export function objectCapacity(count:number,previous:number){
+  return previous>=count?previous:count===1?1:align(count,64)
+}
+export function meshReserve(side:number,layers:number,mode:number,free:number){
+  const batch=4*3
+  const reserve=mode===2?0:mode===1?Math.min(128,batch+2*side*layers):batch
+  const released=reserve?Math.min(4,Math.max(0,free-reserve)):free
+  return {reserve,released,remaining:free-released}
+}
 export function constants(bytes:number,index:number){
   const stride=align(bytes,256),offset=index*stride
   return {bytes,stride,offset,end:offset+bytes,padding:stride-bytes}

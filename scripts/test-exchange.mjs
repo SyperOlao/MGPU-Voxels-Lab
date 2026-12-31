@@ -31,6 +31,14 @@ assert.equal(m.uploadPage(513,256).index,1)
 assert.ok(m.uploadPage(2049,512).created)
 assert.equal(m.constants(272,1).offset,512)
 assert.equal(m.constants(256,2).padding,0)
+assert.equal(m.objectCapacity(1,0),1)
+assert.equal(m.objectCapacity(1,128),128)
+assert.equal(m.objectCapacity(65,64),128)
+assert.equal(m.objectCapacity(129,128),192)
+assert.deepEqual(m.meshReserve(9,2,1,64),{reserve:48,released:4,remaining:60})
+assert.deepEqual(m.meshReserve(9,2,2,64),{reserve:0,released:64,remaining:0})
+assert.deepEqual(m.meshReserve(50,5,1,100),{reserve:128,released:0,remaining:100})
+assert.deepEqual(m.meshReserve(9,2,0,13),{reserve:12,released:1,remaining:12})
 assert.equal(m.texture(65,1080).pitch,512)
 assert.equal(m.texture(64,1080).pad,0)
 assert.deepEqual(m.chunkTransfer(1,false,true),{generation:4608,mesh:1600,copy:64,returnIds:4096,saved:4296})
@@ -102,7 +110,7 @@ assert.equal(m.fluidTransfer(3,2).early,0)
 assert.equal(m.fluidTransfer(3,2).start,m.fluidTransfer(3,2).finish)
 
 const snap=JSON.parse(await readFile('src/exchangeSources.json','utf8')),used=new Set()
-assert.equal(snap.sha,'1b816f82628ca323ae61d6235e020d78e0a07e9b')
+assert.equal(snap.sha,'a327d7d6b947e537e9dba46c42059254da41f93e')
 for(const file of ['Upload','Readback','Shared','Async','Risks']){
   const text=await readFile('src/exchange'+file+'.tsx','utf8')
   for(const [,id,marks] of text.matchAll(/src\('([^']+)','[^']+',\[([\d,]+)\]/g)){
@@ -113,7 +121,7 @@ for(const file of ['Upload','Readback','Shared','Async','Risks']){
 }
 assert.deepEqual(used,new Set(Object.keys(snap.parts)))
 const routes=new Set(m.exchangeExperiments.map(e=>e.path))
-assert.equal(routes.size,30)
+assert.equal(routes.size,32)
 assert.equal(m.exchangeChapterFor('exchange').id,'upload')
 assert.equal(m.exchangeChapterFor('compute'),undefined)
 for(const {path,title} of m.exchangeExperiments){

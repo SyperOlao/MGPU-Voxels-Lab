@@ -8,6 +8,7 @@ import {sharedLab} from './exchangeShared'
 import {asyncLab} from './exchangeAsync'
 import {risksLab} from './exchangeRisks'
 import './renderLabs.css'
+import {sha} from './exchangeSources.json'
 
 function frame(group:ExchangeGroup,i:number,c:Experiment){
   switch(group){
@@ -45,7 +46,7 @@ export function ExchangeWorkshop({group,selected}:{group:ExchangeGroup,selected?
     <nav className="renderPicks" aria-label="Маршруты обмена">{exchangeChapters.map(c=>
       <a key={c.path} href={'#'+c.path} aria-current={c===chapter?'page':undefined}>{c.title}</a>)}</nav>
     <LessonSteps names={items.map(item=>item[1])} index={index} select={select} step={step} label={chapter.title}/>
-    <p className="renderNote">{group==='risks'?'Сценарии показывают возможный порядок событий при заданных задержках. Варианты «Модель» служат для сравнения. Код DX12 не изменён.':'Учебные размеры и время заданы в браузере. Исходники взяты из MGPU-Voxels, библиотек движка и отдельных примеров с двумя картами.'} Версия исходников 1b816f8.</p>
+    <p className="renderNote">{group==='risks'?'Сценарии показывают возможный порядок событий при заданных задержках. Варианты «Модель» служат для сравнения. Код DX12 не изменён.':'Учебные размеры и время заданы в браузере. Исходники взяты из MGPU-Voxels, библиотек движка и отдельных примеров с двумя картами.'} Версия исходников {sha.slice(0,7)}.</p>
     <div className="renderPicks">{related[group].map(([label,url])=><a href={'#'+url} key={url}>{label}</a>)}</div>
   </section>
 }
