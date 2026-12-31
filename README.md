@@ -419,6 +419,21 @@ FirstFrustum.exe
 
 Браузер иллюстрирует работу шейдеров программной растеризацией. В самих примерах C++ используются Direct3D 12 и HLSL. Подробности в Microsoft Learn — [загрузка текстур](https://learn.microsoft.com/ru-ru/windows/win32/direct3d12/upload-and-readback-of-texture-data), [выборка Sample](https://learn.microsoft.com/ru-ru/windows/win32/direct3dhlsl/dx-graphics-hlsl-to-sample) и [матрица XMMatrixLookToLH](https://learn.microsoft.com/ru-ru/windows/win32/api/directxmath/nf-directxmath-xmmatrixlooktolh).
 
+### Обмен и синхронизация
+
+В [разделе обмена](http://127.0.0.1:5173/#exchange) доступны 32 опыта по исходникам [a327d7d](https://github.com/SyperOlao/Multi-GPU-Render-DX12/commit/a327d7d6b947e537e9dba46c42059254da41f93e). Имя функции, например `CopyCounterForRead` или `TrySharedFence`, можно ввести в поиск по проекту.
+
+| Тема | Что проверить |
+|---|---|
+| [CPU → GPU](http://127.0.0.1:5173/#exchange/upload) | Выравнивание констант, рост буфера объектов, страницы UPLOAD, шаг строки текстуры и размер входа мешера. |
+| [Очереди и барьеры](http://127.0.0.1:5173/#exchange/queues) | Разница между опросом, ожиданием на CPU и командой Wait, возврат списков, переходы ресурсов, освобождение страниц мешей и независимая работа Direct и Copy. |
+| [GPU → CPU](http://127.0.0.1:5173/#exchange/readback) | Готовность партии, предел копии граней воды, счётчики частиц, чтение меток времени и проверка версии чанка. |
+| [GPU ↔ GPU](http://127.0.0.1:5173/#exchange/shared) | Общие кучи и fence, открытие дескрипторов, копирование области кадра, связь трёх очередей и сборка кубической текстуры. |
+| [Асинхронный обмен](http://127.0.0.1:5173/#exchange/async) | Когда задания для облаков, травы, анимации, отражений и теней могут стартовать и какие ресурсы пересекают границу устройств. |
+| [Проверка синхронизации](http://127.0.0.1:5173/#exchange/risks) | При каком порядке завершения преждевременный сигнал, повтор значения или ожидание чужой отметки позволяют начать чтение раньше записи. |
+
+MGPU-Voxels, библиотека Graphics и отдельные демонстрации нескольких адаптеров разобраны раздельно. Числа на временных шкалах задаются в браузере. Варианты «Модель» иллюстрируют альтернативный порядок синхронизации. По ним нельзя установить, произошла ли гонка при конкретном запуске DX12. Проверь себя в [коротком тесте](http://127.0.0.1:5173/#testing/exchange). Команда `node scripts/test-exchange.mjs` проверяет модели, адреса уроков и ссылки на фрагменты C++.
+
 ### Вычисления на GPU
 
 В [разделе «CPU и GPU»](http://127.0.0.1:5173/#compute) сохранилось сравнение сборки меша. Рядом с ним доступны 26 интерактивных опытов. Открой шаг по ссылке или найди его по имени функции через Ctrl+K.
@@ -477,6 +492,7 @@ node scripts/snapshot-scaling.mjs ../Multi-GPU-Render-DX12 603ceb9
 node scripts/snapshot-render.mjs ../Multi-GPU-Render-DX12 603ceb9
 node scripts/snapshot-cpu.mjs ../Multi-GPU-Render-DX12 1b816f8
 node scripts/snapshot-compute.mjs ../Multi-GPU-Render-DX12 1b816f8
+node scripts/snapshot-exchange.mjs ../Multi-GPU-Render-DX12 a327d7d
 npm run build:world
 npm run build:stages
 npm test
